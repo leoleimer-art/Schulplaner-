@@ -162,7 +162,7 @@ main{margin-top:-36px}
 <div class="card" style="margin-top:22px"><h3>Sicherung</h3>
 <p class="mute" style="margin-top:0">Alles bleibt auf diesem Gerät gespeichert und funktioniert ohne Internet. Mach ab und zu eine Sicherung, damit nichts verloren geht, wenn der Browser-Speicher gelöscht wird.</p>
 <div class="qa"><button class="btn" id="ciBtn">Code einfügen</button><button class="btn" id="bkOut">Sicherung speichern</button><label class="btn" style="display:inline-flex;align-items:center">Sicherung laden<input type="file" id="bkIn" accept=".json,application/json" hidden></label><button class="btn d" id="wipe">Alles löschen</button></div>
-<p class="mute" id="bkMsg"></p><p class="mute" style="margin-bottom:0">App-Version <b style="color:var(--ink)">6</b> · <button class="btn s" id="upd" type="button">Nach Update suchen</button> <span id="updMsg"></span></p></div>
+<p class="mute" id="bkMsg"></p><p class="mute" style="margin-bottom:0">App-Version <b style="color:var(--ink)">7</b> · <button class="btn s" id="upd" type="button">Nach Update suchen</button> <span id="updMsg"></span></p></div>
 </section>
 </main>
 
@@ -607,17 +607,22 @@ $('aiCopy').onclick=async()=>{const code=encCode({k:kind,d:res});$('aiPrev').que
 });
 }
 function encCode(o){return 'SP2:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
-function decCode(v){v=String(v||'');
-const m=v.match(/SP2:\s*([A-Za-z0-9+/=\s]+)/);if(m){return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g,'')))))}
+let codeErr='';
+function decCode(v){v=String(v||'');codeErr='';const t=v.replace(/\s+/g,'');
+let i=t.lastIndexOf('SP2:'),b64=null;
+if(i>=0)b64=t.slice(i+4);else if(t.indexOf('eyJ')>=0)b64=t.slice(t.indexOf('eyJ'));
+if(b64!=null){b64=(b64.match(/^[A-Za-z0-9+\/_-]*={0,2}/)||[''])[0].replace(/-/g,'+').replace(/_/g,'/');while(b64.length%4)b64+='=';
+try{return JSON.parse(decodeURIComponent(escape(atob(b64))))}catch(e){codeErr='Der Code ist unvollständig. Kopier ihn bitte nochmal ganz – am besten mit dem Knopf „Code für die App kopieren“.';throw e}}
 v=v.replace(/[\u201C\u201D\u201E\u201F\u2033\u00AB\u00BB]/g,'"').replace(/[\u2018\u2019\u201A\u2032]/g,"'").replace(/\u00A0/g,' ');
 const a=v.indexOf('{'),b=v.lastIndexOf('}');if(a<0||b<a)throw 0;return JSON.parse(v.slice(a,b+1))}
 function codeImport(){
 let res=null;
 open(`<h2>Code einfügen</h2><p class="mute" style="margin:0">Füge hier den Code ein, den du in der Claude-Version mit „Code für die App kopieren“ kopiert hast.</p>
-<label class="f">Code<textarea id="ciT" rows="4" placeholder="SP2:…"></textarea></label><div id="ciSt" class="mute"></div><div id="ciPrev"></div>
+<button type="button" class="btn p" id="ciPaste">Aus Zwischenablage einfügen</button><label class="f">oder hier einfügen<textarea id="ciT" rows="4" placeholder="SP2:…"></textarea></label><div id="ciSt" class="mute"></div><div id="ciPrev"></div>
 <div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Übernehmen</button></div>`,
 ()=>{if(!res)return false;toast(SCAN[res.k].apply(res.d));S.demo=false},
-()=>{$('ciT').oninput=()=>{res=null;$('ciPrev').innerHTML='';try{const j=decCode($('ciT').value);if(!SCAN[j.k]||!SCAN[j.k].ok(j.d))throw 0;res=j;$('ciSt').textContent=SCAN[j.k].msg(j.d);$('ciPrev').innerHTML='<div class="prev">'+SCAN[j.k].preview(j.d)+'</div>'}catch(e){$('ciSt').textContent=$('ciT').value.trim()?'Das ist kein gültiger Code.':''}}});
+()=>{$('ciT').oninput=()=>{res=null;$('ciPrev').innerHTML='';try{const j=decCode($('ciT').value);if(!SCAN[j.k]||!SCAN[j.k].ok(j.d))throw 0;res=j;$('ciSt').textContent=SCAN[j.k].msg(j.d);$('ciPrev').innerHTML='<div class="prev">'+SCAN[j.k].preview(j.d)+'</div>'}catch(e){$('ciSt').textContent=$('ciT').value.trim()?(codeErr||'Das ist kein gültiger Code.'):''}};
+$('ciPaste').onclick=async()=>{try{$('ciT').value=await navigator.clipboard.readText();$('ciT').oninput()}catch(e){$('ciSt').textContent='Einfügen nicht erlaubt – drück lange ins Feld und tippe auf „Einsetzen“.'}}});
 }
 function toast(m){if(!m)return;const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3000)}
 

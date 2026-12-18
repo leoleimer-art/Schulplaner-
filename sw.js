@@ -1,5 +1,5 @@
 // Schulplaner – Offline-Speicher
-const CACHE = 'schulplaner-v6';
+const CACHE = 'schulplaner-v7';
 const APP = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
