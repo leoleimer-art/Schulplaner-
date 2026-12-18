@@ -19,7 +19,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#10131c);--card:light-dark(#fff,#1a1f2c);--ink:light-dark(#151a2b,#eef0f6);--mute:light-dark(#5d6478,#a3a9bb);--line:light-dark(#e3e6ee,#2b3142);--main:#2347d6;--main2:light-dark(#e7ecff,#1d2a5c);--acc:#ff5a4e;--ok:#1f9d6b;--warn:#e8930c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -98,7 +98,7 @@ main{margin-top:-36px}
 </section>
 
 <section class="sec" id="s-aufgaben">
-<div class="sh"><h2>Hausaufgaben</h2><div class="filters" id="hwFilter"></div></div>
+<div class="sh"><h2>Hausaufgaben</h2><button class="btn p" id="hwScan">Foto einscannen</button></div><div class="filters" id="hwFilter" style="margin-bottom:12px"></div>
 <div class="card" id="hwList"></div>
 </section>
 
@@ -117,7 +117,7 @@ main{margin-top:-36px}
 .scroll{overflow-x:auto}
 </style>
 <section class="sec" id="s-plan">
-<div class="sh"><h2>Stundenplan</h2><div class="qa"><button class="btn" id="ttTimes">Uhrzeiten</button><button class="btn" id="ttSubj">Fächer</button></div></div>
+<div class="sh"><h2>Stundenplan</h2><div class="qa"><button class="btn p" id="ttScan">Foto einscannen</button><button class="btn" id="ttTimes">Uhrzeiten</button><button class="btn" id="ttSubj">Fächer</button></div></div>
 <div class="card scroll"><table class="tt" id="tt"></table></div>
 <p class="mute">Tippe auf eine Stunde, um Fach und Raum einzutragen.</p>
 </section>
@@ -134,7 +134,7 @@ main{margin-top:-36px}
 .subj .avg{margin-left:auto;font:700 30px/1 Outfit,sans-serif}
 .parts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
 .parts div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}
-.parts b{display:block;font-size:18px;color:var(--ink)}
+.parts b{display:block;font-size:18px;color:var(--ink);margin-bottom:2px}
 .gl{display:flex;flex-wrap:wrap;gap:6px}
 .g{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:4px 9px;font-size:14px;display:flex;gap:6px;align-items:center;min-height:36px}
 .g b{font-size:16px}
@@ -143,10 +143,10 @@ main{margin-top:-36px}
 .bar i{display:block;height:100%;border-radius:9px}
 </style>
 <section class="sec" id="s-noten">
-<div class="sh"><h2>Noten</h2><div class="qa"><button class="btn p" id="grAdd">+ Note</button><button class="btn" id="grSubj">Fächer &amp; Gewichtung</button></div></div>
+<div class="sh"><h2>Noten</h2><div class="qa"><button class="btn p" id="grScan">Noten einscannen</button><button class="btn" id="grAdd">+ Note</button><button class="btn" id="grSubj">Fächer &amp; Gewichtung</button></div></div>
 <div class="gtop" id="gTop"></div>
 <div class="grid" id="gList"></div>
-<p class="mute" style="margin-top:14px">Berechnung nach § 28 GSO (Jgst. 5–11): Schnitt der Schulaufgaben und Schnitt der kleinen Leistungsnachweise (Kurzarbeit, Ex, mündlich, Referat …) werden bei zwei Schulaufgaben im Jahr 1:1, bei mehr als zwei 2:1 verrechnet; ohne Schulaufgaben zählen nur die kleinen. Lehrkräfte und Schulen dürfen innerhalb der kleinen Nachweise anders gewichten – stell das pro Note mit „Gewicht“ ein. Die Zeugnisnote ist nur eine Schätzung.</p>
+<p class="mute" style="margin-top:14px">Berechnung nach § 28 GSO (Jgst. 5–11): Schnitt der Schulaufgaben und Schnitt der kleinen Leistungsnachweise (Kurzarbeit, Ex, mündlich, Referat …) werden bei zwei Schulaufgaben im Jahr 1:1, bei mehr als zwei 2:1 verrechnet (unter „Fächer &amp; Gewichtung“ auch 1,5:1 einstellbar); ohne Schulaufgaben zählen nur die kleinen. Zählt bei euch z. B. eine Kurzarbeit 1,5-fach oder doppelt, stell das bei der Note unter „Gewicht“ ein – die nächste Kurzarbeit im Fach übernimmt das automatisch. Die Zeugnisnote ist nur eine Schätzung.</p>
 </section>
 
 <style>
@@ -160,7 +160,7 @@ main{margin-top:-36px}
 <div class="scans" id="scanList"></div>
 <div class="card" style="margin-top:22px"><h3>Sicherung</h3>
 <p class="mute" style="margin-top:0">Alles bleibt auf diesem Gerät gespeichert und funktioniert ohne Internet. Mach ab und zu eine Sicherung, damit nichts verloren geht, wenn der Browser-Speicher gelöscht wird.</p>
-<div class="qa"><button class="btn" id="bkOut">Sicherung speichern</button><label class="btn" style="display:inline-flex;align-items:center">Sicherung laden<input type="file" id="bkIn" accept=".json,application/json" hidden></label><button class="btn d" id="wipe">Alles löschen</button></div>
+<div class="qa"><button class="btn" id="ciBtn">Code einfügen</button><button class="btn" id="bkOut">Sicherung speichern</button><label class="btn" style="display:inline-flex;align-items:center">Sicherung laden<input type="file" id="bkIn" accept=".json,application/json" hidden></label><button class="btn d" id="wipe">Alles löschen</button></div>
 <p class="mute" id="bkMsg"></p></div>
 </section>
 </main>
@@ -181,6 +181,7 @@ label.f input,label.f select,label.f textarea{border:1px solid var(--line);borde
 .thumbs{display:flex;gap:6px;flex-wrap:wrap}
 .thumbs img{width:64px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .viewer img{width:100%;border-radius:12px;display:block}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:99;font-weight:600;font-size:15px}
 .prev{font-size:13px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px}
 .prev table{border-collapse:collapse;width:100%}.prev td,.prev th{border-bottom:1px solid var(--line);padding:3px 5px;text-align:left}
 </style>
@@ -259,7 +260,10 @@ function subName(id){return subj(id)?.name}
 const subCol=id=>subj(id)?.color||'#888';
 
 /* ---------- Notenrechner (§ 28 GSO) ---------- */
-function ratioOf(s){if(s.ratio==='1')return 1;if(s.ratio==='2')return 2;return s.sa>2?2:1}
+function ratioOf(s){if(s.ratio==='1')return 1;if(s.ratio==='1.5')return 1.5;if(s.ratio==='2')return 2;return s.sa>2?2:1}
+const fmtG=x=>Number.isInteger(x)?String(x):String(x).replace('.',',');
+const fmtR=r=>String(r).replace('.',',')+':1';
+function defW(sid,type){const l=S.gr.filter(x=>x.s===sid&&x.type===type);return l.length?(l[l.length-1].w||1):1}
 function calc(sid){
 const g=S.gr.filter(x=>x.s===sid);
 const big=g.filter(x=>x.type==='SA'),sm=g.filter(x=>x.type!=='SA');
@@ -339,7 +343,7 @@ const all=avs.length?avs.reduce((a,x)=>a+x.c.tot,0)/avs.length:null;
 const best=[...avs].sort((a,b)=>a.c.tot-b.c.tot)[0],worst=[...avs].sort((a,b)=>b.c.tot-a.c.tot)[0];
 $('gTop').innerHTML=`<div class="card"><div class="mute">Gesamtschnitt</div><div class="big">${fmtN(all)}</div></div><div class="card"><div class="mute">Noten eingetragen</div><div class="big">${S.gr.length}</div></div><div class="card"><div class="mute">Bestes Fach</div><div class="big" style="font-size:26px;margin-top:8px">${best?esc(best.s.name)+' · '+fmtN(best.c.tot):'–'}</div></div><div class="card"><div class="mute">Hier dranbleiben</div><div class="big" style="font-size:26px;margin-top:8px;color:var(--acc)">${worst&&avs.length>1?esc(worst.s.name)+' · '+fmtN(worst.c.tot):'–'}</div></div>`;
 const col=x=>x==null?'var(--line)':x<=2?'var(--ok)':x<=3.5?'var(--warn)':'var(--acc)';
-$('gList').innerHTML=avs.sort((a,b)=>a.s.name.localeCompare(b.s.name)).map(({s,c})=>`<div class="card subj"><div class="head"><span class="dot" style="background:${s.color}"></span><h3 style="margin:0">${esc(s.name)}</h3><div class="avg" style="color:${col(c.tot)}">${fmtN(c.tot)}</div></div><div class="mute">Zeugnis voraussichtlich <b style="color:var(--ink)">${zeugnis(c.tot)}</b>${c.big.length&&c.sm.length?` · Verhältnis ${c.r}:1`:''}</div><div class="parts"><div>Schulaufgaben<b>${fmtN(c.avgB)}</b></div><div>Kleine Nachweise<b>${fmtN(c.avgS)}</b></div></div><div class="gl">${S.gr.filter(g=>g.s===s.id).map(g=>`<button class="g ${g.type==='SA'?'sa':''}" data-gre="${g.id}" title="${esc(TYPES[g.type])}"><b>${g.g}</b><span class="mute">${esc({SA:'SA',KA:'KA',EX:'Ex',MDL:'mdl.',REF:'Ref.',SON:'sonst.'}[g.type])}${g.w&&g.w!==1?' ×'+g.w:''}</span></button>`).join('')}<button class="g" data-gradd="${s.id}">+</button></div></div>`).join('')||'<div class="card"><p class="empty">Noch keine Noten. Tippe auf „+ Note“.</p></div>';
+$('gList').innerHTML=avs.sort((a,b)=>a.s.name.localeCompare(b.s.name)).map(({s,c})=>`<div class="card subj"><div class="head"><span class="dot" style="background:${s.color}"></span><h3 style="margin:0">${esc(s.name)}</h3><div class="avg" style="color:${col(c.tot)}">${fmtN(c.tot)}</div></div><div class="mute">Zeugnis voraussichtlich <b style="color:var(--ink)">${zeugnis(c.tot)}</b>${c.big.length&&c.sm.length?` · Verhältnis ${fmtR(c.r)}`:''}</div><div class="parts"><div>Schulaufgaben<b>${fmtN(c.avgB)}</b>${c.big.map(g=>fmtG(g.g)).join(' · ')||'—'}</div><div>Kleine Nachweise<b>${fmtN(c.avgS)}</b>${c.sm.map(g=>fmtG(g.g)+(g.w!==1?'×'+fmtG(g.w):'')).join(' · ')||'—'}</div></div>${c.avgB!=null&&c.avgS!=null?`<p class="mute" style="margin:0 0 10px;font-size:13px">(${c.r===1?'':fmtG(c.r)+' × '}${fmtN(c.avgB)} + ${fmtN(c.avgS)}) : ${fmtG(c.r+1)} = <b style="color:var(--ink)">${fmtN(c.tot)}</b></p>`:''}<div class="gl">${S.gr.filter(g=>g.s===s.id).map(g=>`<button class="g ${g.type==='SA'?'sa':''}" data-gre="${g.id}" title="${esc(TYPES[g.type])}"><b>${fmtG(g.g)}</b><span class="mute">${esc({SA:'SA',KA:'KA',EX:'Ex',MDL:'mdl.',REF:'Ref.',SON:'sonst.'}[g.type])}${g.w&&g.w!==1?' ×'+fmtG(g.w):''}</span></button>`).join('')}<button class="g" data-gradd="${s.id}">+</button></div></div>`).join('')||'<div class="card"><p class="empty">Noch keine Noten. Tippe auf „+ Note“.</p></div>';
 }
 
 const urls={};
@@ -394,17 +398,19 @@ if(n)S.ex.push(e)},
 }
 
 function grForm(g,sid){
-const n=!g;g=g||{id:uid(),s:sid||S.subjects[0].id,type:'EX',g:0,w:1,date:today(),note:''};
+const n=!g;g=g||{id:uid(),s:sid||S.subjects[0].id,type:'EX',g:0,w:1,date:today(),note:''};if(n)g.w=defW(g.s,g.type);
 open(`<h2>${n?'Neue Note':'Note bearbeiten'}</h2>
 <div class="two"><label class="f">Fach<select name="s">${subjOpts(g.s)}</select></label><label class="f">Art<select name="type" id="gT">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===g.type?'selected':''}>${v}</option>`).join('')}</select></label></div>
-<div><div class="mute" style="margin-bottom:6px">Note</div><div class="gpick" id="gP">${[1,2,3,4,5,6].map(x=>`<button type="button" aria-pressed="${x===g.g}" data-v="${x}">${x}</button>`).join('')}</div></div>
-<div class="two"><label class="f">Datum<input type="date" name="date" value="${g.date}"></label><label class="f" id="gWl">Gewicht (in den kleinen Nachweisen)<select name="w">${[[0.5,'halb'],[1,'einfach'],[2,'doppelt'],[3,'dreifach']].map(([v,l])=>`<option value="${v}" ${v==(g.w||1)?'selected':''}>${l}</option>`).join('')}</select></label></div>
+<div><div class="mute" style="margin-bottom:6px">Note</div><div class="gpick" id="gP">${[1,2,3,4,5,6].map(x=>`<button type="button" aria-pressed="${x===g.g}" data-v="${x}">${x}</button>`).join('')}</div>
+<label class="f" style="margin-top:8px">oder genaue Note, z. B. 1,3 oder 2,5<input id="gX" inputmode="decimal" value="${g.g&&!Number.isInteger(g.g)?fmtG(g.g):''}" placeholder="z. B. 1,3"></label></div>
+<div class="two"><label class="f">Datum<input type="date" name="date" value="${g.date}"></label><label class="f" id="gWl">Gewicht (in den kleinen Nachweisen)<select name="w">${[[0.5,'halb'],[1,'einfach'],[1.5,'1,5-fach'],[2,'doppelt'],[3,'dreifach']].map(([v,l])=>`<option value="${v}" ${v==(g.w||1)?'selected':''}>${l}</option>`).join('')}</select></label></div>
 <label class="f">Notiz<input name="note" value="${esc(g.note)}" placeholder="optional"></label>
 <p class="mute" id="gErr" style="margin:0"></p>
 <div class="acts">${n?'':'<button type="button" class="btn d" id="gDel">Löschen</button>'}<span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Speichern</button></div>`,
-fd=>{if(!g.g){$('gErr').textContent='Bitte eine Note wählen.';$('gErr').className='late';return false}Object.assign(g,{s:fd.get('s'),type:fd.get('type'),date:fd.get('date')||today(),w:+fd.get('w')||1,note:fd.get('note').trim()});if(g.type==='SA')g.w=1;if(n)S.gr.push(g)},
+fd=>{const xv=$('gX').value.trim();if(xv){const v=clampG(xv);if(!v){$('gErr').textContent='Bitte eine Note zwischen 1 und 6 eingeben.';$('gErr').className='late';return false}g.g=v}if(!g.g){$('gErr').textContent='Bitte eine Note wählen.';$('gErr').className='late';return false}Object.assign(g,{s:fd.get('s'),type:fd.get('type'),date:fd.get('date')||today(),w:+fd.get('w')||1,note:fd.get('note').trim()});if(g.type==='SA')g.w=1;if(n)S.gr.push(g)},
 ()=>{const sw=()=>$('gWl').style.visibility=$('gT').value==='SA'?'hidden':'visible';sw();$('gT').onchange=sw;
-$('gP').onclick=e=>{const b=e.target.closest('button');if(!b)return;g.g=+b.dataset.v;$('gP').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('gT').addEventListener('change',()=>{if(n&&$('gT').value!=='SA')F.elements.w.value=defW(F.elements.s.value,$('gT').value)});
+$('gP').onclick=e=>{const b=e.target.closest('button');if(!b)return;g.g=+b.dataset.v;$('gX').value='';$('gP').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 $('gDel')&&($('gDel').onclick=()=>{S.gr=S.gr.filter(x=>x!==g);dlg.close();save();render()})});
 }
 
@@ -430,7 +436,7 @@ $('pAdd').onclick=()=>{const l=P[P.length-1];P.push({s:l?l.e:'08:00',e:l?l.e:'08
 
 function subjForm(){
 let L=S.subjects.map(s=>({...s}));
-const draw=()=>$('sL').innerHTML=L.map((s,i)=>`<div style="display:grid;grid-template-columns:44px 1fr 96px 88px 36px;gap:6px;align-items:center"><input type="color" data-si="${i}" data-k="color" value="${s.color}" style="width:44px;height:40px;border:0;background:none;padding:0"><input data-si="${i}" data-k="name" value="${esc(s.name)}" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font-size:16px"><select data-si="${i}" data-k="sa" title="Schulaufgaben pro Jahr" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n==s.sa?'selected':''}>${n} SA</option>`).join('')}</select><select data-si="${i}" data-k="ratio" title="Verhältnis Schulaufgaben : kleine" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)">${[['auto','auto'],['1','1:1'],['2','2:1']].map(([v,l])=>`<option value="${v}" ${v==s.ratio?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="ico" data-sdel="${i}" aria-label="Fach entfernen">✕</button></div>`).join('');
+const draw=()=>$('sL').innerHTML=L.map((s,i)=>`<div style="display:grid;grid-template-columns:44px 1fr 96px 88px 36px;gap:6px;align-items:center"><input type="color" data-si="${i}" data-k="color" value="${s.color}" style="width:44px;height:40px;border:0;background:none;padding:0"><input data-si="${i}" data-k="name" value="${esc(s.name)}" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font-size:16px"><select data-si="${i}" data-k="sa" title="Schulaufgaben pro Jahr" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n==s.sa?'selected':''}>${n} SA</option>`).join('')}</select><select data-si="${i}" data-k="ratio" title="Verhältnis Schulaufgaben : kleine" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)">${[['auto','auto'],['1','1:1'],['1.5','1,5:1'],['2','2:1']].map(([v,l])=>`<option value="${v}" ${v==s.ratio?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="ico" data-sdel="${i}" aria-label="Fach entfernen">✕</button></div>`).join('');
 open(`<h2>Fächer &amp; Gewichtung</h2><p class="mute" style="margin:0">„SA“ = Schulaufgaben pro Schuljahr. Bei „auto“ gilt: bis zwei Schulaufgaben 1:1, mehr als zwei 2:1 (§ 28 GSO). Weicht deine Schule ab, stell es direkt ein.</p><div id="sL" style="display:grid;gap:8px;max-height:46dvh;overflow:auto"></div><button type="button" class="btn s" id="sAdd">+ Fach</button>
 <div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Speichern</button></div>`,
 ()=>{const used=new Set([...S.hw.map(x=>x.s),...S.ex.map(x=>x.s),...S.gr.map(x=>x.s),...Object.values(S.tt).map(x=>x.s)]);const keep=new Set(L.map(s=>s.id));const lost=[...used].filter(x=>!keep.has(x));if(lost.length){L=L.concat(S.subjects.filter(s=>lost.includes(s.id)))}S.subjects=L.filter(s=>s.name.trim()).map(s=>({...s,sa:+s.sa}))},
@@ -463,58 +469,109 @@ fd=>{s.title=fd.get('t').trim()||'Dokument';s.s=fd.get('s')},
 ()=>{$('vDel').onclick=()=>{S.scans=S.scans.filter(x=>x!==s);S.hw.forEach(h=>h.scans=(h.scans||[]).filter(x=>x!==id));delImg(id);dlg.close();save();render()};
 $('vHw').onclick=()=>{const sid=F.elements.s.value||S.subjects[0].id,tt=F.elements.t.value.trim()||s.title;dlg.close();hwForm(null,{s:sid,text:tt,scans:[id]})}});
 }
-/* ---------- Stundenplan per Foto (Claude) ---------- */
+/* ---------- Erkennen per Foto (Claude) ---------- */
 let sampleFn=null;
 (async()=>{try{sampleFn=await window.claude?.use?.('sample')}catch(e){}})();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 try{navigator.storage?.persist?.()}catch(e){}
-if($('ttScan'))$('ttScan').onclick=()=>{
-open(`<h2>Stundenplan einscannen</h2><p class="mute" style="margin:0">Fotografiere deinen Stundenplan gerade von oben. Claude liest Fächer, Räume und Uhrzeiten aus und trägt alles ein. Dafür brauchst du kurz Internet – danach läuft alles offline.</p>
-<label class="btn p" style="display:inline-flex;align-items:center;justify-content:center">Foto aufnehmen / wählen<input type="file" id="ttFile" accept="image/*" capture="environment" hidden></label>
-<div id="ttSt" class="mute"></div><div id="ttPrev"></div>
-<div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Schließen</button><button class="btn p" id="ttOk" hidden>Übernehmen</button></div>`,
-()=>{if(!ttRes)return false;applyTT(ttRes)},()=>{ttRes=null;$('ttFile').onchange=e=>readTT(e.target.files[0])});
-};
-let ttRes=null;
-async function readTT(f){
-const st=$('ttSt');if(!f)return;
-if(!sampleFn){st.innerHTML='<span class="late">Das automatische Auslesen per Foto geht nur in der Version in Claude. Hier tippst du die Stunden einfach in der Tabelle an und trägst sie ein – geht schnell.</span>';return}
-if(!navigator.onLine){st.innerHTML='<span class="late">Du bist offline. Für das Auslesen brauchst du kurz Internet.</span>';return}
-st.textContent='Lese den Stundenplan … (das dauert ein paar Sekunden)';
-try{
-const blob=await toScan(f,false,2000);
-const known=S.subjects.map(s=>s.name).join(', ');
-const res=await sampleFn.json(`Du bekommst ein Foto eines Stundenplans eines bayerischen Gymnasiums. Lies ihn vollständig und exakt aus.
+const norm=s=>String(s??'').trim();
+function findSubj(name,create=true){name=norm(name);if(!name)return null;const l=name.toLowerCase();
+let s=S.subjects.find(x=>x.name.toLowerCase()===l)||S.subjects.find(x=>x.name.toLowerCase().startsWith(l)||l.startsWith(x.name.toLowerCase()));
+if(!s&&create){s={id:'s'+uid(),name,color:PAL[S.subjects.length%PAL.length],sa:0,ratio:'auto'};S.subjects.push(s)}return s}
+const KUERZEL='Kürzel auflösen (M=Mathematik, D=Deutsch, E=Englisch, L=Latein, F=Französisch, Sp=Sport, Ph=Physik, C=Chemie, B=Biologie, G=Geschichte, Geo/Ek=Geographie, WR=Wirtschaft und Recht, Inf=Informatik, Ku=Kunst, Mu=Musik, Ev/Rk/K=Religion, Eth=Ethik, PuG=Politik und Gesellschaft, NuT=Natur und Technik)';
+const toDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(norm(s))?norm(s):'';
+const clampG=x=>{x=parseFloat(String(x).replace(',','.'));return isFinite(x)&&x>=1&&x<=6?Math.round(x*100)/100:null};
+
+const SCAN={
+tt:{title:'Stundenplan einscannen',intro:'Fotografiere deinen Stundenplan gerade von oben oder wähle einen Screenshot. Erkannt werden Fächer, Räume, welche Stunde es ist und die Uhrzeiten.',
+prompt:()=>`Du bekommst ein Foto oder einen Screenshot eines Stundenplans eines bayerischen Gymnasiums. Lies ihn vollständig und exakt aus.
 Antworte NUR mit JSON in diesem Format:
 {"periods":[{"n":1,"start":"08:00","end":"08:45"}],"lessons":[{"day":0,"period":1,"subject":"Mathematik","room":"A104"}]}
 Regeln:
 - day: 0=Montag, 1=Dienstag, 2=Mittwoch, 3=Donnerstag, 4=Freitag.
 - period: Nummer der Unterrichtsstunde (1 = erste Stunde). Doppelstunden als zwei Einträge.
-- periods: alle Stunden mit Uhrzeiten (HH:MM). Wenn keine Uhrzeiten auf dem Bild stehen, lass periods leer.
-- subject: ausgeschriebener Fachname. Kürzel auflösen (M=Mathematik, D=Deutsch, E=Englisch, L=Latein, F=Französisch, Sp=Sport, Ph=Physik, C=Chemie, B=Biologie, G=Geschichte, Geo/Ek=Geographie, WR=Wirtschaft und Recht, Inf=Informatik, K/Ku=Kunst, Mu=Musik, K/Ev/Rk=Religion, Eth=Ethik, PuG=Politik und Gesellschaft, NuT=Natur und Technik). Nutze wenn möglich diese Namen: ${known}.
+- periods: alle Stunden mit Beginn und Ende (HH:MM), genau wie auf dem Bild. Stehen keine Uhrzeiten auf dem Bild, lass periods leer.
+- subject: ausgeschriebener Fachname. ${KUERZEL}. Nutze wenn möglich diese Namen: ${S.subjects.map(s=>s.name).join(', ')}.
 - room: Raum, falls angegeben, sonst "".
-- Freistunden und Mittagspause weglassen.`,{images:[blob],modelTier:'complex'});
-if(!res||!Array.isArray(res.lessons)||!res.lessons.length)throw{message:'Ich konnte auf dem Foto keinen Stundenplan erkennen.'};
-ttRes=res;
-const maxP=Math.max(...res.lessons.map(l=>+l.period||0),res.periods?.length||0);
-const grid={};res.lessons.forEach(l=>grid[l.day+'-'+l.period]=l);
-let t='<div class="prev"><table><tr><th></th>'+DAYS.map(d=>`<th>${d}</th>`).join('')+'</tr>';
-for(let p=1;p<=maxP;p++){const pp=res.periods?.find(x=>+x.n===p);t+=`<tr><th>${p}.${pp?`<br><span class="mute">${esc(pp.start)}</span>`:''}</th>`+[0,1,2,3,4].map(d=>`<td>${esc(grid[d+'-'+p]?.subject||'')}</td>`).join('')+'</tr>'}
-$('ttPrev').innerHTML=t+'</table></div>';
-st.textContent=`Erkannt: ${res.lessons.length} Stunden${res.periods?.length?' mit Uhrzeiten':''}. Prüf kurz und tippe auf „Übernehmen“. Einzelne Stunden kannst du danach antippen und korrigieren.`;
-$('ttOk').hidden=false;
-}catch(e){st.innerHTML=`<span class="late">${esc(e?.code==='not_granted'?'Zugriff auf Claude wurde nicht erlaubt.':e?.code==='rate_limited'?'Gerade zu viele Anfragen – versuch es gleich nochmal.':(e?.message||'Das hat nicht geklappt.'))}</span>`}
-}
-function applyTT(r){
-const norm=s=>String(s||'').trim();
-if(Array.isArray(r.periods)&&r.periods.length){const ps=[...r.periods].sort((a,b)=>a.n-b.n);const n=Math.max(...ps.map(p=>+p.n));const P=[];for(let i=1;i<=n;i++){const p=ps.find(x=>+x.n===i);P.push(p&&/^\d{1,2}:\d{2}$/.test(p.start)?{s:p.start.padStart(5,'0'),e:(p.end||p.start).padStart(5,'0')}:(S.periods[i-1]||{s:'',e:''}))}S.periods=P}
+- Freistunden und Pausen weglassen.`,
+ok:r=>Array.isArray(r?.lessons)&&r.lessons.length,
+fail:'Ich konnte auf dem Bild keinen Stundenplan erkennen.',
+preview:r=>{const maxP=Math.max(...r.lessons.map(l=>+l.period||0),r.periods?.length||0);const g={};r.lessons.forEach(l=>g[l.day+'-'+l.period]=l);
+let t='<table><tr><th></th>'+DAYS.map(d=>`<th>${d}</th>`).join('')+'</tr>';
+for(let p=1;p<=maxP;p++){const pp=r.periods?.find(x=>+x.n===p);t+=`<tr><th>${p}.${pp?`<br><span class="mute">${esc(pp.start)}–${esc(pp.end||'')}</span>`:''}</th>`+[0,1,2,3,4].map(d=>`<td>${esc(g[d+'-'+p]?.subject||'')}${g[d+'-'+p]?.room?`<br><span class="mute">${esc(g[d+'-'+p].room)}</span>`:''}</td>`).join('')+'</tr>'}
+return t+'</table>'},
+msg:r=>`Erkannt: ${r.lessons.length} Stunden${r.periods?.length?' mit Uhrzeiten':''}. Dein bisheriger Stundenplan wird ersetzt.`,
+apply:r=>{
+if(Array.isArray(r.periods)&&r.periods.length){const ps=[...r.periods].sort((a,b)=>a.n-b.n);const n=Math.max(...ps.map(p=>+p.n));const P=[];for(let i=1;i<=n;i++){const p=ps.find(x=>+x.n===i);P.push(p&&/^\d{1,2}:\d{2}$/.test(norm(p.start))?{s:norm(p.start).padStart(5,'0'),e:norm(p.end||p.start).padStart(5,'0')}:(S.periods[i-1]||{s:'',e:''}))}S.periods=P}
 const need=Math.max(...r.lessons.map(l=>+l.period||0));while(S.periods.length<need){const l=S.periods[S.periods.length-1];S.periods.push({s:l?.e||'',e:l?.e||''})}
 S.tt={};
-r.lessons.forEach(l=>{const name=norm(l.subject);if(!name)return;const d=+l.day,p=+l.period-1;if(!(d>=0&&d<=4&&p>=0))return;
-let s=S.subjects.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!s){s={id:'s'+uid(),name,color:PAL[S.subjects.length%PAL.length],sa:0,ratio:'auto'};S.subjects.push(s)}
-S.tt[d+'-'+p]={s:s.id,r:norm(l.room)}});
-S.demo=false;
+r.lessons.forEach(l=>{const d=+l.day,p=+l.period-1;if(!(d>=0&&d<=4&&p>=0))return;const s=findSubj(l.subject);if(s)S.tt[d+'-'+p]={s:s.id,r:norm(l.room)}});
+return 'Stundenplan übernommen.'}},
+
+gr:{title:'Noten einscannen',intro:'Fotografiere eine korrigierte Arbeit, deine Notenübersicht oder einen Screenshot (z. B. aus dem Schulportal). Erkannt werden Fach, Art und Note.',
+prompt:()=>`Du bekommst ein Foto einer korrigierten Arbeit oder einer Notenübersicht eines Schülers an einem bayerischen Gymnasium. Lies ALLE Noten genau aus.
+Antworte NUR mit JSON in diesem Format:
+{"grades":[{"subject":"Mathematik","type":"SA","grade":2,"date":"2026-12-18","note":""}]}
+Regeln:
+- type: "SA"=Schulaufgabe (große Leistungsnachweise), "KA"=Kurzarbeit, "EX"=Stegreifaufgabe/Ex, "MDL"=mündliche Note/Mitarbeit/Abfrage/Rechenschaftsablage, "REF"=Referat/Präsentation, "SON"=Sonstiges.
+- Steht eine Note in einer Spalte für Schulaufgaben oder große Leistungsnachweise, ist es "SA". Spalten für kleine Leistungsnachweise je nach Bezeichnung zuordnen, sonst "MDL".
+- grade: Zahl von 1 bis 6. Tendenzen umrechnen: 2+ = 1.75, 2- = 2.25, 2-3 = 2.5. Kommanoten (z. B. 1,3) als Dezimalzahl übernehmen.
+- subject: ausgeschriebener Fachname. ${KUERZEL}. Nutze wenn möglich diese Namen: ${S.subjects.map(s=>s.name).join(', ')}. Ist auf einer einzelnen Arbeit kein Fach erkennbar, schätze es aus dem Inhalt.
+- date: JJJJ-MM-TT, falls erkennbar, sonst "". Heute ist ${today()}.
+- Punktzahlen, Durchschnitte und Zeugnisnoten NICHT als einzelne Noten aufnehmen.`,
+ok:r=>Array.isArray(r?.grades)&&r.grades.some(g=>clampG(g.grade)),
+fail:'Ich konnte auf dem Bild keine Noten erkennen.',
+preview:r=>'<table><tr><th>Fach</th><th>Art</th><th>Note</th><th>Datum</th></tr>'+r.grades.filter(g=>clampG(g.grade)).map(g=>`<tr><td>${esc(g.subject)}</td><td>${esc(TYPES[g.type]||'Sonstiges')}</td><td><b>${esc(fmtG(clampG(g.grade)))}</b></td><td>${toDate(g.date)?esc(fmtD(toDate(g.date))):'–'}</td></tr>`).join('')+'</table>',
+msg:r=>`Erkannt: ${r.grades.filter(g=>clampG(g.grade)).length} Noten. Prüf kurz, ob alles stimmt.`,
+apply:r=>{let n=0;r.grades.forEach(g=>{const v=clampG(g.grade);const s=findSubj(g.subject);if(!v||!s)return;const type=TYPES[g.type]?g.type:'SON';
+S.gr.push({id:uid(),s:s.id,type,g:v,w:type==='SA'?1:defW(s.id,type),date:toDate(g.date)||today(),note:norm(g.note)});n++});return n+' Noten eingetragen.'}},
+
+hw:{title:'Hausaufgaben einscannen',intro:'Fotografiere dein Hausaufgabenheft, die Tafel oder ein Arbeitsblatt. Erkannt werden Fach, Aufgabe und bis wann. Das Foto wird als Scan an die Aufgabe gehängt.',
+prompt:()=>`Du bekommst ein Foto mit Hausaufgaben eines Schülers an einem bayerischen Gymnasium (Hausaufgabenheft, Tafel, Arbeitsblatt, Chat-Screenshot). Lies alle Hausaufgaben genau aus.
+Antworte NUR mit JSON in diesem Format:
+{"items":[{"subject":"Mathematik","task":"Buch S. 84, Nr. 3a-d","due":"2026-12-19"}]}
+Regeln:
+- Jede eigene Aufgabe als eigener Eintrag. task kurz, aber vollständig (Seiten, Nummern, was genau).
+- subject: ausgeschriebener Fachname. ${KUERZEL}. Nutze wenn möglich diese Namen: ${S.subjects.map(s=>s.name).join(', ')}.
+- due: Abgabedatum JJJJ-MM-TT, falls erkennbar. Heute ist ${new Date().toLocaleDateString('de-DE',{weekday:'long'})}, ${today()}. "Bis morgen", "bis Montag" usw. in ein Datum umrechnen. Wenn nichts steht: "".`,
+ok:r=>Array.isArray(r?.items)&&r.items.some(i=>norm(i.task)),
+fail:'Ich konnte auf dem Bild keine Hausaufgabe erkennen.',
+preview:r=>'<table><tr><th>Fach</th><th>Aufgabe</th><th>Bis</th></tr>'+r.items.filter(i=>norm(i.task)).map(i=>`<tr><td>${esc(i.subject)}</td><td>${esc(i.task)}</td><td>${toDate(i.due)?esc(fmtD(toDate(i.due))):'nächste Stunde'}</td></tr>`).join('')+'</table>',
+msg:r=>`Erkannt: ${r.items.filter(i=>norm(i.task)).length} Hausaufgabe(n).`,
+apply:(r,scanId)=>{let n=0;r.items.forEach(i=>{if(!norm(i.task))return;const s=findSubj(i.subject)||S.subjects[0];
+S.hw.push({id:uid(),s:s.id,text:norm(i.task),due:toDate(i.due)||nextLesson(s.id)||wday(addD(today(),1)),done:false,scans:scanId?[scanId]:[]});n++});return n+' Hausaufgabe(n) eingetragen.'}}
+};
+
+function scanFlow(kind){
+const K=SCAN[kind];let res=null,file=null,scanId=null;
+open(`<h2>${K.title}</h2><p class="mute" style="margin:0">${K.intro}</p>
+<label class="btn p" style="display:inline-flex;align-items:center;justify-content:center">Foto aufnehmen / auswählen<input type="file" id="aiFile" accept="image/*" hidden></label>
+<div id="aiSt" class="mute"></div><div id="aiPrev"></div>
+<div class="acts"><button type="button" class="btn" id="aiCopy" hidden>Code für die App kopieren</button><span class="grow"></span><button type="button" class="btn" data-close>Schließen</button><button class="btn p" id="aiOk" hidden>Übernehmen</button></div>`,
+()=>{if(!res)return false;if(kind==='hw'&&file&&!scanId){/* Foto als Scan speichern */}const m=K.apply(res,scanId);S.demo=false;toast(m)},
+()=>{
+$('aiFile').onchange=async e=>{file=e.target.files[0];e.target.value='';if(!file)return;const st=$('aiSt');res=null;$('aiOk').hidden=$('aiCopy').hidden=true;$('aiPrev').innerHTML='';
+if(kind==='hw'){scanId=await addScan(file,'Hausaufgabe '+new Date().toLocaleDateString('de-DE'))}
+if(!sampleFn){st.innerHTML=`<span class="late">Automatisch erkennen klappt nur in der Claude-Version des Schulplaners, weil dafür Claude das Foto lesen muss.</span><br>So geht’s: Öffne dort „${esc(K.title)}“, scanne das Foto und tippe auf „Code für die App kopieren“. Dann hier unter Scans → „Code einfügen“.${kind==='hw'?' Das Foto ist schon unter Scans gespeichert.':''}`;return}
+if(!navigator.onLine){st.innerHTML='<span class="late">Du bist offline. Zum Erkennen brauchst du kurz Internet.</span>';return}
+st.textContent='Erkenne … (das dauert ein paar Sekunden)';
+try{const blob=await toScan(file,false,2000);
+const r=await sampleFn.json(K.prompt(),{images:[blob],modelTier:'complex'});
+if(!K.ok(r))throw{message:K.fail};res=r;
+$('aiPrev').innerHTML='<div class="prev">'+K.preview(r)+'</div>';st.textContent=K.msg(r);$('aiOk').hidden=false;$('aiCopy').hidden=false;
+}catch(e){st.innerHTML=`<span class="late">${esc(e?.code==='not_granted'?'Zugriff auf Claude wurde nicht erlaubt.':e?.code==='rate_limited'?'Gerade zu viele Anfragen – versuch es gleich nochmal.':(e?.message||'Das hat nicht geklappt.'))}</span>`}};
+$('aiCopy').onclick=async()=>{const code='SP1:'+JSON.stringify({k:kind,d:res});try{await navigator.clipboard.writeText(code);$('aiCopy').textContent='Kopiert ✓'}catch(e){$('aiPrev').insertAdjacentHTML('beforeend',`<label class="f" style="margin-top:8px">Code (markieren und kopieren)<textarea rows="3" readonly>${esc(code)}</textarea></label>`)}};
+});
 }
+function codeImport(){
+let res=null;
+open(`<h2>Code einfügen</h2><p class="mute" style="margin:0">Füge hier den Code ein, den du in der Claude-Version mit „Code für die App kopieren“ kopiert hast.</p>
+<label class="f">Code<textarea id="ciT" rows="4" placeholder="SP1:{…}"></textarea></label><div id="ciSt" class="mute"></div><div id="ciPrev"></div>
+<div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Übernehmen</button></div>`,
+()=>{if(!res)return false;toast(SCAN[res.k].apply(res.d));S.demo=false},
+()=>{$('ciT').oninput=()=>{res=null;$('ciPrev').innerHTML='';try{const v=$('ciT').value.trim();const j=JSON.parse(v.slice(v.indexOf('SP1:')+4));if(!SCAN[j.k]||!SCAN[j.k].ok(j.d))throw 0;res=j;$('ciSt').textContent=SCAN[j.k].msg(j.d);$('ciPrev').innerHTML='<div class="prev">'+SCAN[j.k].preview(j.d)+'</div>'}catch(e){$('ciSt').textContent=$('ciT').value.trim()?'Das ist kein gültiger Code.':''}}});
+}
+function toast(m){if(!m)return;const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3000)}
 
 /* ---------- Klicks ---------- */
 document.addEventListener('click',e=>{
@@ -534,7 +591,7 @@ if(t.id==='hwAdd2')return hwForm();
 if(t.id==='clrDemo'){S=fresh(false);save();render();return}
 });
 $('qHw').onclick=()=>hwForm();$('qEx').onclick=()=>exForm();$('qGr').onclick=()=>grForm();
-$('exAdd').onclick=()=>exForm();$('grAdd').onclick=()=>grForm();$('grSubj').onclick=subjForm;$('ttSubj').onclick=subjForm;$('ttTimes').onclick=timesForm;
+$('exAdd').onclick=()=>exForm();$('ttScan').onclick=()=>scanFlow('tt');$('hwScan').onclick=()=>scanFlow('hw');$('grScan').onclick=()=>scanFlow('gr');$('ciBtn').onclick=codeImport;$('grAdd').onclick=()=>grForm();$('grSubj').onclick=subjForm;$('ttSubj').onclick=subjForm;$('ttTimes').onclick=timesForm;
 
 /* ---------- Sicherung ---------- */
 const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
