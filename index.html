@@ -162,7 +162,7 @@ main{margin-top:-36px}
 <div class="card" style="margin-top:22px"><h3>Sicherung</h3>
 <p class="mute" style="margin-top:0">Alles bleibt auf diesem Gerät gespeichert und funktioniert ohne Internet. Mach ab und zu eine Sicherung, damit nichts verloren geht, wenn der Browser-Speicher gelöscht wird.</p>
 <div class="qa"><button class="btn" id="ciBtn">Code einfügen</button><button class="btn" id="bkOut">Sicherung speichern</button><label class="btn" style="display:inline-flex;align-items:center">Sicherung laden<input type="file" id="bkIn" accept=".json,application/json" hidden></label><button class="btn d" id="wipe">Alles löschen</button></div>
-<p class="mute" id="bkMsg"></p></div>
+<p class="mute" id="bkMsg"></p><p class="mute" style="margin-bottom:0">App-Version <b style="color:var(--ink)">6</b> · <button class="btn s" id="upd" type="button">Nach Update suchen</button> <span id="updMsg"></span></p></div>
 </section>
 </main>
 
@@ -603,16 +603,21 @@ const r=await sampleFn.json(K.prompt(),{images:[blob],modelTier:'complex'});
 if(!K.ok(r))throw{message:K.fail};res=r;
 $('aiPrev').innerHTML='<div class="prev">'+K.preview(r)+'</div>';st.textContent=K.msg(r);$('aiOk').hidden=false;$('aiCopy').hidden=false;
 }catch(e){st.innerHTML=`<span class="late">${esc(e?.code==='not_granted'?'Zugriff auf Claude wurde nicht erlaubt.':e?.code==='rate_limited'?'Gerade zu viele Anfragen – versuch es gleich nochmal.':(e?.message||'Das hat nicht geklappt.'))}</span>`}};
-$('aiCopy').onclick=async()=>{const code='SP1:'+JSON.stringify({k:kind,d:res});try{await navigator.clipboard.writeText(code);$('aiCopy').textContent='Kopiert ✓'}catch(e){$('aiPrev').insertAdjacentHTML('beforeend',`<label class="f" style="margin-top:8px">Code (markieren und kopieren)<textarea rows="3" readonly>${esc(code)}</textarea></label>`)}};
+$('aiCopy').onclick=async()=>{const code=encCode({k:kind,d:res});$('aiPrev').querySelector('.codebox')?.remove();$('aiPrev').insertAdjacentHTML('beforeend',`<label class="f codebox" style="margin-top:8px">Dein Code – falls das Kopieren nicht klappt: lange drücken → „Alles auswählen“ → „Kopieren“<textarea rows="4" readonly>${esc(code)}</textarea></label>`);try{await navigator.clipboard.writeText(code);$('aiCopy').textContent='Kopiert ✓'}catch(e){$('aiCopy').textContent='Bitte unten kopieren'}};
 });
 }
+function encCode(o){return 'SP2:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function decCode(v){v=String(v||'');
+const m=v.match(/SP2:\s*([A-Za-z0-9+/=\s]+)/);if(m){return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g,'')))))}
+v=v.replace(/[\u201C\u201D\u201E\u201F\u2033\u00AB\u00BB]/g,'"').replace(/[\u2018\u2019\u201A\u2032]/g,"'").replace(/\u00A0/g,' ');
+const a=v.indexOf('{'),b=v.lastIndexOf('}');if(a<0||b<a)throw 0;return JSON.parse(v.slice(a,b+1))}
 function codeImport(){
 let res=null;
 open(`<h2>Code einfügen</h2><p class="mute" style="margin:0">Füge hier den Code ein, den du in der Claude-Version mit „Code für die App kopieren“ kopiert hast.</p>
-<label class="f">Code<textarea id="ciT" rows="4" placeholder="SP1:{…}"></textarea></label><div id="ciSt" class="mute"></div><div id="ciPrev"></div>
+<label class="f">Code<textarea id="ciT" rows="4" placeholder="SP2:…"></textarea></label><div id="ciSt" class="mute"></div><div id="ciPrev"></div>
 <div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Übernehmen</button></div>`,
 ()=>{if(!res)return false;toast(SCAN[res.k].apply(res.d));S.demo=false},
-()=>{$('ciT').oninput=()=>{res=null;$('ciPrev').innerHTML='';try{const v=$('ciT').value.trim();const j=JSON.parse(v.slice(v.indexOf('SP1:')+4));if(!SCAN[j.k]||!SCAN[j.k].ok(j.d))throw 0;res=j;$('ciSt').textContent=SCAN[j.k].msg(j.d);$('ciPrev').innerHTML='<div class="prev">'+SCAN[j.k].preview(j.d)+'</div>'}catch(e){$('ciSt').textContent=$('ciT').value.trim()?'Das ist kein gültiger Code.':''}}});
+()=>{$('ciT').oninput=()=>{res=null;$('ciPrev').innerHTML='';try{const j=decCode($('ciT').value);if(!SCAN[j.k]||!SCAN[j.k].ok(j.d))throw 0;res=j;$('ciSt').textContent=SCAN[j.k].msg(j.d);$('ciPrev').innerHTML='<div class="prev">'+SCAN[j.k].preview(j.d)+'</div>'}catch(e){$('ciSt').textContent=$('ciT').value.trim()?'Das ist kein gültiger Code.':''}}});
 }
 function toast(m){if(!m)return;const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3000)}
 
@@ -649,6 +654,7 @@ $('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 for(const[id,u]of Object.entries(j.imgs||{})){const b=await (await fetch(u)).blob();await putImg(id,b)}S=j.state;save();render();$('bkMsg').textContent='Sicherung geladen.'}catch(x){$('bkMsg').textContent='Das ist keine gültige Sicherungsdatei.'}};
 let wipeArm=0;$('wipe').onclick=()=>{if(Date.now()-wipeArm>4000){wipeArm=Date.now();$('wipe').textContent='Wirklich? Nochmal tippen';return}S.scans.forEach(s=>delImg(s.id));S=fresh(false);save();render();$('wipe').textContent='Alles löschen'};
 
+$('upd').onclick=async()=>{if(!navigator.onLine){$('updMsg').textContent='Dafür brauchst du kurz Internet.';return}$('updMsg').textContent='Lade neueste Version …';try{const r=await navigator.serviceWorker?.getRegistration();await r?.update();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}setTimeout(()=>location.reload(),800)};
 /* ---------- Start ---------- */
 render();
 (async()=>{idb=await openDB();let st=await tx('kv','readonly',s=>s.get('state'));
