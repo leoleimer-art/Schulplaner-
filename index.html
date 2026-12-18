@@ -129,7 +129,8 @@ main{margin-top:-36px}
 
 <style>
 .gtop{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-bottom:14px}
-.subj{cursor:default}
+.subj{cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit;display:block}
+.subj:hover{border-color:var(--main)}
 .subj .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .subj .avg{margin-left:auto;font:700 30px/1 Outfit,sans-serif}
 .parts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
@@ -146,7 +147,7 @@ main{margin-top:-36px}
 <div class="sh"><h2>Noten</h2><div class="qa"><button class="btn p" id="grScan">Noten einscannen</button><button class="btn" id="grAdd">+ Note</button><button class="btn" id="grSubj">Fächer &amp; Gewichtung</button></div></div>
 <div class="gtop" id="gTop"></div>
 <div class="grid" id="gList"></div>
-<p class="mute" style="margin-top:14px">Berechnung nach § 28 GSO (Jgst. 5–11): Schnitt der Schulaufgaben und Schnitt der kleinen Leistungsnachweise (Kurzarbeit, Ex, mündlich, Referat …) werden bei zwei Schulaufgaben im Jahr 1:1, bei mehr als zwei 2:1 verrechnet (unter „Fächer &amp; Gewichtung“ auch 1,5:1 einstellbar); ohne Schulaufgaben zählen nur die kleinen. Zählt bei euch z. B. eine Kurzarbeit 1,5-fach oder doppelt, stell das bei der Note unter „Gewicht“ ein – die nächste Kurzarbeit im Fach übernimmt das automatisch. Die Zeugnisnote ist nur eine Schätzung.</p>
+<p class="mute" style="margin-top:14px">So wird gerechnet (§ 28 GSO Bayern, Jgst. 5–11): In Fächern mit Schulaufgaben gibt es zwei Spalten – den Schnitt der Schulaufgaben und den Schnitt der kleinen Leistungsnachweise (Ex, Kurzarbeit, mündlich, Referat). Bei mehr als zwei Schulaufgaben im Jahr zählt der Schulaufgaben-Schnitt doppelt (2:1), bei zwei Schulaufgaben gleich (1:1). In Fächern ohne Schulaufgaben zählen nur die kleinen Noten. In jedem Fach kannst du das Verhältnis und bei jeder kleinen Note die Gewichtung (z. B. Kurzarbeit ×1,5) selbst einstellen. Die Zeugnisnote ist nur eine Schätzung.</p>
 </section>
 
 <style>
@@ -207,8 +208,9 @@ const fmtN=x=>x==null||isNaN(x)?'–':x.toFixed(2).replace('.',',');
 const TYPES={SA:'Schulaufgabe',KA:'Kurzarbeit',EX:'Ex (Stegreifaufgabe)',MDL:'Mündlich / Mitarbeit',REF:'Referat',SON:'Sonstiges'};
 const ETYPES={SA:'Schulaufgabe',KA:'Kurzarbeit',EX:'Ex (angesagt)',REF:'Referat',TEST:'Test',SON:'Sonstiges'};
 const PAL=['#2347d6','#ff5a4e','#1f9d6b','#e8930c','#8b3fd9','#0b8fb3','#d6336c','#5c6b00','#b5651d','#3d5a80','#c0392b','#16a085','#7f8c8d','#9b59b6','#2c3e50','#e67e22','#27ae60','#6d4c41','#00897b'];
-const SUBJ=[['Deutsch',3],['Mathematik',3],['Englisch',3],['Latein',3],['Französisch',3],['Physik',0],['Chemie',0],['Biologie',0],['Geschichte',0],['Geographie',0],['Wirtschaft und Recht',0],['Informatik',0],['Religion',0],['Ethik',0],['Kunst',0],['Musik',0],['Sport',0],['Politik und Gesellschaft',0],['Natur und Technik',0]];
-const PER=[['08:00','08:45'],['08:45','09:30'],['09:45','10:30'],['10:30','11:15'],['11:30','12:15'],['12:15','13:00'],['13:45','14:30'],['14:30','15:15'],['15:15','16:00']];
+const SUBJ=[['Deutsch',3],['Mathematik',3],['Englisch',3],['Französisch',3],['Physik',2],['Chemie',2],['Latein',0],['Biologie',0],['Geschichte',0],['Geographie',0],['Wirtschaft und Recht',0],['Informatik',0],['Religion',0],['Ethik',0],['Kunst',0],['Musik',0],['Sport',0],['Politik und Gesellschaft',0],['Natur und Technik',0]];
+const PER=[['07:50','08:35'],['08:40','09:25'],['09:40','10:25'],['10:30','11:15'],['11:35','12:20'],['12:25','13:10'],['13:10','14:00',1],['14:00','14:45'],['14:45','15:30'],['15:30','16:15']];
+const SA_SUBJ={Deutsch:3,Mathematik:3,Englisch:3,'Französisch':3,Physik:2,Chemie:2};
 
 /* ---------- Speicher (IndexedDB, offline) ---------- */
 let idb=null;
@@ -226,7 +228,7 @@ const subj=id=>S?.subjects.find(s=>s.id===id);
 /* ---------- Beispieldaten ---------- */
 function fresh(demo){
 const subjects=SUBJ.map(([n,c],i)=>({id:'s'+i,name:n,color:PAL[i%PAL.length],sa:c,ratio:'auto'}));
-const st={v:1,demo,subjects,periods:PER.map(([s,e])=>({s,e})),tt:{},hw:[],ex:[],gr:[],scans:[]};
+const st={v:1,pv:2,demo,subjects,periods:PER.map(([s,e,pz])=>pz?{s,e,pause:true}:{s,e}),tt:{},hw:[],ex:[],gr:[],scans:[]};
 if(!demo)return st;
 const id=n=>subjects.find(s=>s.name===n).id;
 const plan=[['Mathematik','Deutsch','Englisch','Biologie','Geschichte','Sport'],['Latein','Mathematik','Physik','Deutsch','Kunst','Kunst'],['Englisch','Englisch','Chemie','Mathematik','Geographie','Religion'],['Deutsch','Latein','Mathematik','Informatik','Musik','Wirtschaft und Recht'],['Physik','Englisch','Latein','Deutsch','Sport','Sport']];
@@ -300,10 +302,10 @@ const dueCls=s=>{const n=diff(s);return n<0?'late':n<=1?'soon':''};
 function hwRow(h){return `<div class="row ${h.done?'done':''}">${chk(h.done,`data-hwd="${h.id}"`)}<span class="dot" style="background:${subCol(h.s)}"></span><div class="grow"><div class="t">${esc(h.text)}</div><div class="mute">${esc(subName(h.s)||'')} · <span class="${h.done?'':dueCls(h.due)}">bis ${esc(rel(h.due))}</span>${h.scans?.length?` · ${h.scans.length} Scan${h.scans.length>1?'s':''}`:''}</div></div><button class="ico" data-hwe="${h.id}" aria-label="bearbeiten"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>`}
 
 function curPeriod(){const d=new Date(),wd=d.getDay()-1;if(wd<0||wd>4)return null;const m=d.getHours()*60+d.getMinutes();const tm=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
-for(let i=0;i<S.periods.length;i++){const p=S.periods[i];if(m<tm(p.e))return{wd,i,now:m>=tm(p.s)}}return{wd,i:99}}
+for(let i=0;i<S.periods.length;i++){const p=S.periods[i];if(p.pause||!p.e)continue;if(m<tm(p.e))return{wd,i,now:m>=tm(p.s)}}return{wd,i:99}}
 function rHeute(){
 const d=new Date(),wd=d.getDay()-1,cp=curPeriod();
-let lessons=[];if(wd>=0&&wd<=4)S.periods.forEach((p,i)=>{const c=S.tt[wd+'-'+i];if(c?.s)lessons.push({i,p,c})});
+let lessons=[];if(wd>=0&&wd<=4)S.periods.forEach((p,i)=>{const c=S.tt[wd+'-'+i];if(c?.s)p.pause||lessons.push({i,p,c})});
 $('cNow').innerHTML=`<h3>Heute im Unterricht <small>${wd>=0&&wd<=4?lessons.length+' Stunden':'Wochenende'}</small></h3>`+(lessons.length?lessons.map(({i,p,c})=>{const st=cp&&cp.wd===wd?(i<cp.i?'mute':i===cp.i?(cp.now?'jetzt':'als Nächstes'):''):'';return`<div class="row" style="${i<(cp?.i??0)&&cp?.wd===wd?'opacity:.5':''}"><span class="dot" style="background:${subCol(c.s)}"></span><div class="grow"><b>${esc(subName(c.s))}</b> <span class="mute">${esc(c.r||'')}</span></div><span class="mute">${i+1}. · ${p.s}</span>${st==='jetzt'||st==='als Nächstes'?`<span class="chip" style="background:var(--acc);color:#fff">${st}</span>`:''}</div>`}).join(''):`<p class="empty">${wd>=0&&wd<=4?'Kein Unterricht eingetragen.':'Kein Unterricht – schönes Wochenende!'}</p>`)+`<button class="btn s" data-go="plan" style="margin-top:8px">Stundenplan öffnen</button>`;
 const open=S.hw.filter(h=>!h.done).sort((a,b)=>a.due.localeCompare(b.due));
 $('cHw').innerHTML=`<h3>Offene Hausaufgaben <small>${open.length}</small></h3>`+(open.slice(0,6).map(hwRow).join('')||'<p class="empty">Alles erledigt. Stark!</p>')+`<button class="btn s" data-go="aufgaben" style="margin-top:8px">Alle Aufgaben</button>`;
@@ -328,7 +330,7 @@ $('hwList').innerHTML=Object.entries(groups).map(([k,v])=>`<h3 style="margin-top
 function rTT(){
 const cp=curPeriod();const wd=new Date().getDay()-1;
 let h='<thead><tr><th class="time">Stunde</th>'+DAYS.map((d,i)=>`<th class="${i===wd?'today':''}">${d}</th>`).join('')+'</tr></thead><tbody>';
-S.periods.forEach((p,i)=>{h+=`<tr><td class="time"><b>${i+1}.</b>${esc(p.s)}–${esc(p.e)}</td>`;for(let d=0;d<5;d++){const c=S.tt[d+'-'+i];const sb=c?.s&&subj(c.s);h+=`<td><button class="cell ${sb?'f':''} ${cp&&cp.wd===d&&cp.i===i&&cp.now?'now':''}" data-tt="${d}-${i}" style="${sb?'background:'+sb.color:''}" aria-label="${DAYS[d]} ${i+1}. Stunde">${sb?`<b>${esc(sb.name)}</b><span>${esc(c.r||'')}</span>`:''}</button></td>`}h+='</tr>'});
+S.periods.forEach((p,i)=>{if(p.pause){h+=`<tr><td class="time">${esc(p.s)}–${esc(p.e)}</td><td colspan="5"><div class="cell" style="display:grid;place-items:center;color:var(--mute);height:36px">Mittagspause</div></td></tr>`;return}h+=`<tr><td class="time"><b>${i+1}.</b>${esc(p.s)}–${esc(p.e)}</td>`;for(let d=0;d<5;d++){const c=S.tt[d+'-'+i];const sb=c?.s&&subj(c.s);h+=`<td><button class="cell ${sb?'f':''} ${cp&&cp.wd===d&&cp.i===i&&cp.now?'now':''}" data-tt="${d}-${i}" style="${sb?'background:'+sb.color:''}" aria-label="${DAYS[d]} ${i+1}. Stunde">${sb?`<b>${esc(sb.name)}</b><span>${esc(c.r||'')}</span>`:''}</button></td>`}h+='</tr>'});
 $('tt').innerHTML=h+'</tbody>';
 }
 
@@ -337,13 +339,53 @@ const l=[...S.ex].sort((a,b)=>(a.date<today())-(b.date<today())||a.date.localeCo
 $('exList').innerHTML=l.map(e=>{const past=e.date<today();const p=e.plan||[];const dn=p.filter(x=>x.done).length;return`<div class="card" style="${past?'opacity:.6':''}"><h3><span><span class="dot" style="display:inline-block;background:${subCol(e.s)};margin-right:6px"></span>${esc(ETYPES[e.type])} · ${esc(subName(e.s))}</span><button class="ico" data-exe="${e.id}" aria-label="bearbeiten"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></h3><div style="display:flex;gap:14px;align-items:center"><div class="big" style="color:${subCol(e.s)}">${past?'✓':diff(e.date)}</div><div><b>${esc(fmtD(e.date))}</b><div class="mute">${past?'vorbei':diff(e.date)===0?'heute!':'noch '+diff(e.date)+(diff(e.date)===1?' Tag':' Tage')}${e.note?' · '+esc(e.note):''}</div></div></div>${e.topics?`<p class="mute" style="white-space:pre-line;margin:10px 0 0"><b style="color:var(--ink)">Stoff:</b> ${esc(e.topics.split('\n').filter(Boolean).join(' · '))}</p>`:''}${p.length?`<h3 style="margin-top:14px;font-size:16px">Lernplan <small>${dn}/${p.length} erledigt</small></h3><div class="bar"><i style="width:${p.length?dn/p.length*100:0}%;background:${subCol(e.s)}"></i></div>${p.map((x,i)=>`<div class="row ${x.done?'done':''}">${chk(x.done,`data-lp="${e.id}:${i}"`)}<div class="grow"><div class="t">${esc(x.text)}</div><div class="mute ${!x.done&&x.d<today()?'late':''}">${esc(fmtD(x.d))}</div></div></div>`).join('')}`:''}</div>`}).join('')||'<div class="card"><p class="empty">Noch keine Termine. Trag deine nächste Schulaufgabe ein – ich mache dir dann automatisch einen Lernplan.</p></div>';
 }
 
+function gradeSubjects(){const inTT=new Set(Object.values(S.tt).map(c=>c.s));const withG=new Set(S.gr.map(g=>g.s));return S.subjects.filter(s=>inTT.has(s.id)||withG.has(s.id))}
 function rGr(){
 const avs=S.subjects.map(s=>({s,c:calc(s.id)})).filter(x=>x.c.n);
 const all=avs.length?avs.reduce((a,x)=>a+x.c.tot,0)/avs.length:null;
 const best=[...avs].sort((a,b)=>a.c.tot-b.c.tot)[0],worst=[...avs].sort((a,b)=>b.c.tot-a.c.tot)[0];
 $('gTop').innerHTML=`<div class="card"><div class="mute">Gesamtschnitt</div><div class="big">${fmtN(all)}</div></div><div class="card"><div class="mute">Noten eingetragen</div><div class="big">${S.gr.length}</div></div><div class="card"><div class="mute">Bestes Fach</div><div class="big" style="font-size:26px;margin-top:8px">${best?esc(best.s.name)+' · '+fmtN(best.c.tot):'–'}</div></div><div class="card"><div class="mute">Hier dranbleiben</div><div class="big" style="font-size:26px;margin-top:8px;color:var(--acc)">${worst&&avs.length>1?esc(worst.s.name)+' · '+fmtN(worst.c.tot):'–'}</div></div>`;
-const col=x=>x==null?'var(--line)':x<=2?'var(--ok)':x<=3.5?'var(--warn)':'var(--acc)';
-$('gList').innerHTML=avs.sort((a,b)=>a.s.name.localeCompare(b.s.name)).map(({s,c})=>`<div class="card subj"><div class="head"><span class="dot" style="background:${s.color}"></span><h3 style="margin:0">${esc(s.name)}</h3><div class="avg" style="color:${col(c.tot)}">${fmtN(c.tot)}</div></div><div class="mute">Zeugnis voraussichtlich <b style="color:var(--ink)">${zeugnis(c.tot)}</b>${c.big.length&&c.sm.length?` · Verhältnis ${fmtR(c.r)}`:''}</div><div class="parts"><div>Schulaufgaben<b>${fmtN(c.avgB)}</b>${c.big.map(g=>fmtG(g.g)).join(' · ')||'—'}</div><div>Kleine Nachweise<b>${fmtN(c.avgS)}</b>${c.sm.map(g=>fmtG(g.g)+(g.w!==1?'×'+fmtG(g.w):'')).join(' · ')||'—'}</div></div>${c.avgB!=null&&c.avgS!=null?`<p class="mute" style="margin:0 0 10px;font-size:13px">(${c.r===1?'':fmtG(c.r)+' × '}${fmtN(c.avgB)} + ${fmtN(c.avgS)}) : ${fmtG(c.r+1)} = <b style="color:var(--ink)">${fmtN(c.tot)}</b></p>`:''}<div class="gl">${S.gr.filter(g=>g.s===s.id).map(g=>`<button class="g ${g.type==='SA'?'sa':''}" data-gre="${g.id}" title="${esc(TYPES[g.type])}"><b>${fmtG(g.g)}</b><span class="mute">${esc({SA:'SA',KA:'KA',EX:'Ex',MDL:'mdl.',REF:'Ref.',SON:'sonst.'}[g.type])}${g.w&&g.w!==1?' ×'+fmtG(g.w):''}</span></button>`).join('')}<button class="g" data-gradd="${s.id}">+</button></div></div>`).join('')||'<div class="card"><p class="empty">Noch keine Noten. Tippe auf „+ Note“.</p></div>';
+const list=gradeSubjects().sort((a,b)=>(b.sa>0)-(a.sa>0)||a.name.localeCompare(b.name));
+$('gList').innerHTML=(list.map(s=>{const c=calc(s.id);return`<button class="card subj" data-subj="${s.id}"><div class="head"><span class="dot" style="background:${s.color}"></span><h3 style="margin:0">${esc(s.name)}</h3><div class="avg" style="color:${gcol(c.tot)}">${fmtN(c.tot)}</div></div>
+<div class="mute">${s.sa>0?`Mit Schulaufgaben · ${fmtR(ratioOf(s))}`:'Ohne Schulaufgaben'}${c.n?` · Zeugnis ca. <b style="color:var(--ink)">${zeugnis(c.tot)}</b>`:''}</div>
+${s.sa>0?`<div class="parts"><div>Schulaufgaben<b>${fmtN(c.avgB)}</b>${c.big.map(g=>fmtG(g.g)).join(' · ')||'—'}</div><div>Kleine Nachweise<b>${fmtN(c.avgS)}</b>${c.sm.map(g=>fmtG(g.g)+(g.w!==1?'×'+fmtG(g.w):'')).join(' · ')||'—'}</div></div>`:`<div class="parts" style="grid-template-columns:1fr"><div>Noten<b>${fmtN(c.avgS)}</b>${c.sm.map(g=>fmtG(g.g)+(g.w!==1?'×'+fmtG(g.w):'')).join(' · ')||'—'}</div></div>`}
+<span class="mute" style="color:var(--main);font-weight:600">${c.n?'Öffnen &amp; Noten eintragen':'Noch keine Noten – tippen zum Eintragen'} →</span></button>`}).join(''))||'<div class="card"><p class="empty">Trag zuerst deinen Stundenplan ein – dann erscheinen hier automatisch alle deine Fächer.</p><button class="btn p" data-go="plan">Zum Stundenplan</button></div>';
+}
+const gcol=x=>x==null?'var(--mute)':x<=2?'var(--ok)':x<=3.5?'var(--warn)':'var(--acc)';
+const SHORT={SA:'Schulaufgabe',KA:'Kurzarbeit',EX:'Ex',MDL:'Mündlich',REF:'Referat',SON:'Sonstiges'};
+const WOPTS=[[0.5,'×0,5'],[1,'×1'],[1.5,'×1,5'],[2,'×2'],[3,'×3']];
+function subjDetail(sid){
+const s=subj(sid);let addType=s.sa>0?'SA':'MDL',addW=1,addG=0;
+const sel='border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--bg);min-height:40px;font-size:15px';
+open(`<div id="sdBody" style="display:grid;gap:12px"></div><div class="acts"><span class="grow"></span><button class="btn p">Fertig</button></div>`,()=>{},()=>{
+const draw=()=>{const c=calc(sid);const B=$('sdBody');
+const row=g=>`<div class="row" style="padding:7px 0"><b style="font:700 22px Outfit,sans-serif;min-width:42px">${fmtG(g.g)}</b><div class="grow" style="font-size:14px">${esc(SHORT[g.type])}<div class="mute" style="font-size:12.5px">${esc(fmtD(g.date))}${g.note?' · '+esc(g.note):''}</div></div>${g.type==='SA'?'':`<select data-gw="${g.id}" aria-label="Gewichtung" style="${sel}">${WOPTS.map(([v,l])=>`<option value="${v}" ${v==g.w?'selected':''}>${l}</option>`).join('')}</select>`}<button type="button" class="ico" data-gdel="${g.id}" aria-label="Note löschen">✕</button></div>`;
+const col=(t,avg,l,empty)=>`<div style="background:var(--bg);border-radius:14px;padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>${t}</b><b style="font:700 22px Outfit,sans-serif">${fmtN(avg)}</b></div>${l.map(row).join('')||`<p class="empty" style="font-size:14px">${empty}</p>`}</div>`;
+B.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><span class="dot" style="background:${s.color};width:16px;height:16px"></span><h2 class="grow">${esc(s.name)}</h2><div style="font:700 38px/1 Outfit,sans-serif;color:${gcol(c.tot)}">${fmtN(c.tot)}</div></div>
+<div class="two"><label class="f">Schulaufgaben im Jahr<select id="sdSa">${[0,1,2,3,4].map(n=>`<option value="${n}" ${n==s.sa?'selected':''}>${n?n:'keine'}</option>`).join('')}</select></label>
+${s.sa>0?`<label class="f">Schulaufgaben : kleine<select id="sdR">${[['auto',`automatisch (${s.sa>2?'2:1':'1:1'})`],['1','1:1'],['1.5','1,5:1'],['2','2:1']].map(([v,l])=>`<option value="${v}" ${v==s.ratio?'selected':''}>${l}</option>`).join('')}</select></label>`:'<span></span>'}</div>
+${s.sa>0?`<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))">${col('Schulaufgaben',c.avgB,c.big,'Noch keine Schulaufgabe')}${col('Kleine Nachweise',c.avgS,c.sm,'Ex, Kurzarbeit, mündlich …')}</div>`:col('Noten',c.avgS,c.sm,'Noch keine Noten')}
+${c.avgB!=null&&c.avgS!=null?`<div class="mute" style="font-size:14px;background:var(--main2);border-radius:12px;padding:10px 12px"><b style="color:var(--ink)">So wird gerechnet:</b> Schulaufgaben-Schnitt ${fmtN(c.avgB)}${c.r!==1?` zählt ${fmtG(c.r)}-fach`:''}, kleine ${fmtN(c.avgS)} zählen einfach:<br>(${c.r===1?'':fmtG(c.r)+' × '}${fmtN(c.avgB)} + ${fmtN(c.avgS)}) : ${fmtG(c.r+1)} = <b style="color:var(--ink)">${fmtN(c.tot)}</b></div>`:''}
+<div style="border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px"><b>Note eintragen</b>
+<div class="filters" id="sdT">${Object.keys(SHORT).filter(k=>k!=='SA'||s.sa>0).map(k=>`<button type="button" aria-pressed="${k===addType}" data-at="${k}">${{SA:'Schulaufgabe',KA:'Kurzarbeit',EX:'Ex',MDL:'Mündlich',REF:'Referat',SON:'Sonstiges'}[k]}</button>`).join('')}</div>
+<div class="gpick" id="sdG">${[1,2,3,4,5,6].map(x=>`<button type="button" aria-pressed="${x===addG}" data-ag="${x}">${x}</button>`).join('')}</div>
+<div class="two" style="grid-template-columns:1fr 1fr auto;align-items:end"><label class="f">genaue Note (z. B. 1,3)<input id="sdX" inputmode="decimal" placeholder="optional"></label>${addType==='SA'?'<span></span>':`<label class="f">Gewichtung<select id="sdW">${WOPTS.map(([v,l])=>`<option value="${v}" ${v==addW?'selected':''}>${l}</option>`).join('')}</select></label>`}<button type="button" class="btn p" id="sdAdd">Eintragen</button></div>
+<p class="mute" id="sdErr" style="margin:0"></p></div>`;
+};
+draw();
+const B=$('sdBody');
+B.onchange=e=>{const t=e.target;
+if(t.id==='sdSa'){s.sa=+t.value;if(!s.sa&&addType==='SA')addType='MDL';save();draw();render()}
+else if(t.id==='sdR'){s.ratio=t.value;save();draw();render()}
+else if(t.id==='sdW'){addW=+t.value}
+else if(t.dataset.gw){const g=S.gr.find(x=>x.id===t.dataset.gw);g.w=+t.value;save();draw();render()}};
+B.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.at){addType=d.at;addW=addType==='SA'?1:defW(sid,addType);draw()}
+else if(d.ag){addG=+d.ag;$('sdX').value='';B.querySelectorAll('[data-ag]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+else if(d.gdel){S.gr=S.gr.filter(x=>x.id!==d.gdel);save();draw();render()}
+else if(b.id==='sdAdd'){const xv=$('sdX').value.trim();const v=xv?clampG(xv):addG;if(!v){$('sdErr').textContent='Bitte eine Note von 1 bis 6 wählen.';$('sdErr').className='late';return}
+S.gr.push({id:uid(),s:sid,type:addType,g:v,w:addType==='SA'?1:(+($('sdW')?.value)||1),date:today(),note:''});S.demo=false;addG=0;save();draw();render()}};
+});
 }
 
 const urls={};
@@ -425,12 +467,13 @@ fd=>{const s=fd.get('s');if(s)S.tt[k]={s,r:fd.get('r').trim()};else delete S.tt[
 
 function timesForm(){
 let P=S.periods.map(p=>({...p}));
-const draw=()=>$('pL').innerHTML=P.map((p,i)=>`<div class="two" style="grid-template-columns:40px 1fr 1fr 40px;align-items:center"><b>${i+1}.</b><input type="time" data-pi="${i}" data-k="s" value="${p.s}" style="border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;background:var(--bg);font-size:16px"><input type="time" data-pi="${i}" data-k="e" value="${p.e}" style="border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;background:var(--bg);font-size:16px"><button type="button" class="ico" data-pdel="${i}" aria-label="entfernen">✕</button></div>`).join('');
-open(`<h2>Unterrichtszeiten</h2><div id="pL" style="display:grid;gap:8px"></div><button type="button" class="btn s" id="pAdd">+ Stunde</button>
+const draw=()=>$('pL').innerHTML=P.map((p,i)=>`<div class="two" style="grid-template-columns:40px 1fr 1fr 40px;align-items:center"><b>${p.pause?'—':(i+1)+'.'}</b><input type="time" data-pi="${i}" data-k="s" value="${p.s}" style="border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;background:var(--bg);font-size:16px"><input type="time" data-pi="${i}" data-k="e" value="${p.e}" style="border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;background:var(--bg);font-size:16px"><button type="button" class="ico" data-pdel="${i}" aria-label="entfernen">✕</button><span></span><label class="mute" style="grid-column:2/5;display:flex;gap:6px;align-items:center;margin-top:-4px"><input type="checkbox" data-pz="${i}" ${p.pause?'checked':''} style="width:18px;height:18px"> Pause (z. B. Mittagspause)</label></div>`).join('');
+open(`<h2>Unterrichtszeiten</h2><button type="button" class="btn s" id="pStd">Meine Zeiten (7:50 – 16:15) einsetzen</button><div id="pL" style="display:grid;gap:8px"></div><button type="button" class="btn s" id="pAdd">+ Stunde</button>
 <div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Speichern</button></div>`,
 ()=>{S.periods=P},()=>{draw();
-$('pL').oninput=e=>{const t=e.target;if(t.dataset.pi)P[t.dataset.pi][t.dataset.k]=t.value};
+$('pL').oninput=e=>{const t=e.target;if(t.dataset.pi)P[t.dataset.pi][t.dataset.k]=t.value;if(t.dataset.pz){P[t.dataset.pz].pause=t.checked;draw()}};
 $('pL').onclick=e=>{const b=e.target.closest('[data-pdel]');if(b){P.splice(+b.dataset.pdel,1);draw()}};
+$('pStd').onclick=()=>{P=PER.map(([s,e,pz])=>pz?{s,e,pause:true}:{s,e});draw()};
 $('pAdd').onclick=()=>{const l=P[P.length-1];P.push({s:l?l.e:'08:00',e:l?l.e:'08:45'});draw()}});
 }
 
@@ -585,6 +628,7 @@ if(ds.lp){const[id,i]=ds.lp.split(':');const p=S.ex.find(x=>x.id===id).plan[+i];
 if(ds.exe)return exForm(S.ex.find(x=>x.id===ds.exe));
 if(ds.gre)return grForm(S.gr.find(x=>x.id===ds.gre));
 if(ds.gradd)return grForm(null,ds.gradd);
+if(ds.subj)return subjDetail(ds.subj);
 if(ds.tt)return ttForm(ds.tt);
 if(ds.scan)return viewScan(ds.scan);
 if(t.id==='hwAdd2')return hwForm();
@@ -609,7 +653,8 @@ let wipeArm=0;$('wipe').onclick=()=>{if(Date.now()-wipeArm>4000){wipeArm=Date.no
 render();
 (async()=>{idb=await openDB();let st=await tx('kv','readonly',s=>s.get('state'));
 if(!st){try{st=JSON.parse(localStorage.getItem('schulplaner'))}catch(e){}}
-if(st&&st.v){S=st;S.scans=S.scans||[];render()}else save()})();
+if(st&&st.v){S=st;S.scans=S.scans||[];migrate();render()}else{S.pv=2;save()}})();
+function migrate(){if((S.pv||1)<2){S.periods=PER.map(([s,e,pz])=>pz?{s,e,pause:true}:{s,e});S.subjects.forEach(x=>{x.sa=SA_SUBJ[x.name]||0;x.ratio='auto'});S.pv=2;save()}}
 setInterval(()=>{if(tab==='heute'||tab==='plan')render()},60000);
 }
 </script>
