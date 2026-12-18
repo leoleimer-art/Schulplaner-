@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#2347d6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schulplaner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Schulplaner</title>
+<meta name="claude:search" content="Ein Schulplaner für das bayerische Gymnasium: Hausaufgaben eintragen, Stundenplan mit Uhrzeiten, Schulaufgaben- und Ex-Termine mit Lernplan, Notenrechner pro Fach nach Schulaufgaben und kleinen Leistungsnachweisen sowie ein Dokumenten-Scanner. Funktioniert wie ein Hausaufgabenheft oder eine Schul-App, speichert alles im Browser und läuft auch offline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#10131c);--card:light-dark(#fff,#1a1f2c);--ink:light-dark(#151a2b,#eef0f6);--mute:light-dark(#5d6478,#a3a9bb);--line:light-dark(#e3e6ee,#2b3142);--main:#2347d6;--main2:light-dark(#e7ecff,#1d2a5c);--acc:#ff5a4e;--ok:#1f9d6b;--warn:#e8930c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--main);color:#fff;padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 56px calc(16px + env(safe-area-inset-left))}
+html{background:var(--main)}body{-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0;display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:clamp(30px,6vw,46px)}
+header p{margin:4px 0 0;opacity:.85}
+.qa{display:flex;gap:8px;flex-wrap:wrap}
+header .qa button{background:#fff;color:var(--main);border:0;border-radius:999px;padding:10px 16px;font-weight:600;min-height:44px}
+header .qa button.alt{background:rgba(255,255,255,.16);color:#fff}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;max-width:140px;border:0;background:none;padding:10px 2px 12px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button[aria-current=page]{color:var(--main);font-weight:600}
+@media(min-width:900px){nav.tabs{position:sticky;top:0;bottom:auto;border:0;border-bottom:1px solid var(--line)}nav.tabs button{flex-direction:row;gap:8px;font-size:15px;max-width:170px}body{padding-bottom:20px}}
+main{margin-top:-36px}
+.demo{background:var(--card);border:1px dashed var(--warn);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+</style>
+<header><div class="wrap">
+<div><h1 id="hTitle">Schulplaner</h1><p id="hDate"></p></div>
+<div class="qa"><button id="qHw">+ Hausaufgabe</button><button id="qEx" class="alt">+ Termin</button><button id="qGr" class="alt">+ Note</button></div>
+</div></header>
+
+<nav class="tabs" id="tabs"></nav>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.sec{display:none}.sec.on{display:block}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 10px;flex-wrap:wrap}
+.sh h2{font-size:26px}
+.card h3{font-size:19px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h3 small{font:500 13px Inter,sans-serif;color:var(--mute)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 14px;min-height:44px;font-weight:500}
+.btn.p{background:var(--main);color:#fff;border-color:var(--main)}
+.btn.d{color:var(--acc)}
+.btn.s{min-height:36px;padding:6px 10px;font-size:14px}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--main2);color:var(--ink)}
+.mute{color:var(--mute);font-size:14px}
+.grow{flex:1}
+.empty{color:var(--mute);font-size:15px;padding:8px 0}
+.chk{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;padding:0}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.big{font:700 44px/1 Outfit,sans-serif}
+.late{color:var(--acc);font-weight:600}
+.soon{color:var(--warn);font-weight:600}
+.ico{border:0;background:none;color:var(--mute);min-width:36px;min-height:36px;border-radius:10px}
+.ico:hover{background:var(--main2)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:38px;font-size:14px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<main class="wrap">
+<div id="demoBar"></div>
+
+<section class="sec" id="s-heute">
+<div class="grid">
+<div class="card" id="cNow"></div>
+<div class="card" id="cHw"></div>
+<div class="card" id="cExams"></div>
+<div class="card" id="cLearn"></div>
+<div class="card" id="cAvg"></div>
+</div>
+</section>
+
+<section class="sec" id="s-aufgaben">
+<div class="sh"><h2>Hausaufgaben</h2><div class="filters" id="hwFilter"></div></div>
+<div class="card" id="hwList"></div>
+</section>
+
+<style>
+.tt{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed;min-width:560px}
+.tt th{font:600 13px Inter,sans-serif;color:var(--mute);text-align:left;padding:4px}
+.tt td{height:60px;padding:0;vertical-align:top}
+.tt .time{width:74px;font-size:12.5px;color:var(--mute);line-height:1.25;padding:6px 4px}
+.tt .time b{display:block;color:var(--ink);font-size:14px}
+.cell{width:100%;height:100%;border:0;border-radius:10px;text-align:left;padding:6px 8px;background:var(--bg);font-size:14px;line-height:1.2;overflow:hidden}
+.cell b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell span{font-size:12px;opacity:.8}
+.cell.f{color:#fff}
+.tt th.today{color:var(--main)}
+.cell.now{outline:3px solid var(--acc)}
+.scroll{overflow-x:auto}
+</style>
+<section class="sec" id="s-plan">
+<div class="sh"><h2>Stundenplan</h2><div class="qa"><button class="btn" id="ttTimes">Uhrzeiten</button><button class="btn" id="ttSubj">Fächer</button></div></div>
+<div class="card scroll"><table class="tt" id="tt"></table></div>
+<p class="mute">Tippe auf eine Stunde, um Fach und Raum einzutragen.</p>
+</section>
+
+<section class="sec" id="s-termine">
+<div class="sh"><h2>Termine &amp; Lernplan</h2><button class="btn p" id="exAdd">+ Termin</button></div>
+<div id="exList" class="grid"></div>
+</section>
+
+<style>
+.gtop{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-bottom:14px}
+.subj{cursor:default}
+.subj .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.subj .avg{margin-left:auto;font:700 30px/1 Outfit,sans-serif}
+.parts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.parts div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}
+.parts b{display:block;font-size:18px;color:var(--ink)}
+.gl{display:flex;flex-wrap:wrap;gap:6px}
+.g{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:4px 9px;font-size:14px;display:flex;gap:6px;align-items:center;min-height:36px}
+.g b{font-size:16px}
+.g.sa{border-color:var(--main);background:var(--main2)}
+.bar{height:8px;border-radius:9px;background:var(--bg);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:9px}
+</style>
+<section class="sec" id="s-noten">
+<div class="sh"><h2>Noten</h2><div class="qa"><button class="btn p" id="grAdd">+ Note</button><button class="btn" id="grSubj">Fächer &amp; Gewichtung</button></div></div>
+<div class="gtop" id="gTop"></div>
+<div class="grid" id="gList"></div>
+<p class="mute" style="margin-top:14px">Berechnung nach § 28 GSO (Jgst. 5–11): Schnitt der Schulaufgaben und Schnitt der kleinen Leistungsnachweise (Kurzarbeit, Ex, mündlich, Referat …) werden bei zwei Schulaufgaben im Jahr 1:1, bei mehr als zwei 2:1 verrechnet; ohne Schulaufgaben zählen nur die kleinen. Lehrkräfte und Schulen dürfen innerhalb der kleinen Nachweise anders gewichten – stell das pro Note mit „Gewicht“ ein. Die Zeugnisnote ist nur eine Schätzung.</p>
+</section>
+
+<style>
+.scans{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.scan{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0;text-align:left}
+.scan img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--bg)}
+.scan div{padding:8px 10px;font-size:13.5px}
+</style>
+<section class="sec" id="s-scans">
+<div class="sh"><h2>Dokumente</h2><label class="btn p" style="display:inline-flex;align-items:center">Dokument scannen<input type="file" id="scanIn" accept="image/*" capture="environment" multiple hidden></label></div>
+<div class="scans" id="scanList"></div>
+<div class="card" style="margin-top:22px"><h3>Sicherung</h3>
+<p class="mute" style="margin-top:0">Alles bleibt auf diesem Gerät gespeichert und funktioniert ohne Internet. Mach ab und zu eine Sicherung, damit nichts verloren geht, wenn der Browser-Speicher gelöscht wird.</p>
+<div class="qa"><button class="btn" id="bkOut">Sicherung speichern</button><label class="btn" style="display:inline-flex;align-items:center">Sicherung laden<input type="file" id="bkIn" accept=".json,application/json" hidden></label><button class="btn d" id="wipe">Alles löschen</button></div>
+<p class="mute" id="bkMsg"></p></div>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 30px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,14,30,.5)}
+dialog form{padding:18px;display:grid;gap:12px}
+dialog h2{font-size:24px}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:500}
+label.f input,label.f select,label.f textarea{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--bg);min-height:44px;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.acts .grow{flex:1}
+.gpick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.gpick button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:700 20px Outfit,sans-serif}
+.gpick button[aria-pressed=true]{background:var(--main);color:#fff;border-color:var(--main)}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumbs img{width:64px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.viewer img{width:100%;border-radius:12px;display:block}
+.prev{font-size:13px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px}
+.prev table{border-collapse:collapse;width:100%}.prev td,.prev th{border-bottom:1px solid var(--line);padding:3px 5px;text-align:left}
+</style>
+<dialog id="dlg"><form id="dlgF" method="dialog"></form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ymd(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const wday=s=>{while([0,6].includes(pd(s).getDay()))s=addD(s,1);return s};
+const diff=s=>Math.round((pd(s)-pd(today()))/864e5);
+const DAYS=['Mo','Di','Mi','Do','Fr'];
+const fmtD=s=>pd(s).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
+const rel=s=>{const n=diff(s);return n===0?'heute':n===1?'morgen':n===-1?'gestern':n<0?`vor ${-n} Tagen`:n<7?fmtD(s):`in ${n} Tagen`};
+const fmtN=x=>x==null||isNaN(x)?'–':x.toFixed(2).replace('.',',');
+
+const TYPES={SA:'Schulaufgabe',KA:'Kurzarbeit',EX:'Ex (Stegreifaufgabe)',MDL:'Mündlich / Mitarbeit',REF:'Referat',SON:'Sonstiges'};
+const ETYPES={SA:'Schulaufgabe',KA:'Kurzarbeit',EX:'Ex (angesagt)',REF:'Referat',TEST:'Test',SON:'Sonstiges'};
+const PAL=['#2347d6','#ff5a4e','#1f9d6b','#e8930c','#8b3fd9','#0b8fb3','#d6336c','#5c6b00','#b5651d','#3d5a80','#c0392b','#16a085','#7f8c8d','#9b59b6','#2c3e50','#e67e22','#27ae60','#6d4c41','#00897b'];
+const SUBJ=[['Deutsch',3],['Mathematik',3],['Englisch',3],['Latein',3],['Französisch',3],['Physik',0],['Chemie',0],['Biologie',0],['Geschichte',0],['Geographie',0],['Wirtschaft und Recht',0],['Informatik',0],['Religion',0],['Ethik',0],['Kunst',0],['Musik',0],['Sport',0],['Politik und Gesellschaft',0],['Natur und Technik',0]];
+const PER=[['08:00','08:45'],['08:45','09:30'],['09:45','10:30'],['10:30','11:15'],['11:30','12:15'],['12:15','13:00'],['13:45','14:30'],['14:30','15:15'],['15:15','16:00']];
+
+/* ---------- Speicher (IndexedDB, offline) ---------- */
+let idb=null;
+const openDB=()=>new Promise(r=>{try{const q=indexedDB.open('schulplaner',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv');q.result.createObjectStore('img')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const tx=(st,mode,fn)=>new Promise(r=>{if(!idb)return r(null);try{const t=idb.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>r(q?.result);t.onerror=()=>r(null)}catch(e){r(null)}});
+const memImg={};
+const putImg=(id,b)=>idb?tx('img','readwrite',s=>s.put(b,id)):(memImg[id]=b);
+const getImg=async id=>idb?await tx('img','readonly',s=>s.get(id)):memImg[id];
+const delImg=id=>idb?tx('img','readwrite',s=>s.delete(id)):delete memImg[id];
+let saveT;
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{tx('kv','readwrite',s=>s.put(S,'state'));try{localStorage.setItem('schulplaner',JSON.stringify(S))}catch(e){}},150)};
+
+let S=null;
+const subj=id=>S?.subjects.find(s=>s.id===id);
+/* ---------- Beispieldaten ---------- */
+function fresh(demo){
+const subjects=SUBJ.map(([n,c],i)=>({id:'s'+i,name:n,color:PAL[i%PAL.length],sa:c,ratio:'auto'}));
+const st={v:1,demo,subjects,periods:PER.map(([s,e])=>({s,e})),tt:{},hw:[],ex:[],gr:[],scans:[]};
+if(!demo)return st;
+const id=n=>subjects.find(s=>s.name===n).id;
+const plan=[['Mathematik','Deutsch','Englisch','Biologie','Geschichte','Sport'],['Latein','Mathematik','Physik','Deutsch','Kunst','Kunst'],['Englisch','Englisch','Chemie','Mathematik','Geographie','Religion'],['Deutsch','Latein','Mathematik','Informatik','Musik','Wirtschaft und Recht'],['Physik','Englisch','Latein','Deutsch','Sport','Sport']];
+plan.forEach((d,di)=>d.forEach((n,pi)=>st.tt[di+'-'+pi]={s:id(n),r:['A104','B12','Turnhalle','A104','C03','Musiksaal'][(di+pi)%6]}));
+const t=today();
+st.hw=[{id:uid(),s:id('Mathematik'),text:'Buch S. 84, Nr. 3a–d und 5',due:wday(addD(t,1)),done:false,scans:[]},{id:uid(),s:id('Englisch'),text:'Vokabeln Unit 3 lernen (Seite 210–212)',due:wday(addD(t,2)),done:false,scans:[]},{id:uid(),s:id('Deutsch'),text:'Erörterung: Einleitung schreiben',due:wday(addD(t,4)),done:false,scans:[]},{id:uid(),s:id('Latein'),text:'Lektion 14 übersetzen',due:addD(t,-1),done:true,scans:[]}];
+const e1={id:uid(),s:id('Mathematik'),type:'SA',date:wday(addD(t,9)),topics:'Lineare Funktionen\nSteigung und Achsenabschnitt\nGleichungssysteme\nTextaufgaben',note:'2. Schulaufgabe',days:6,wk:false};
+e1.plan=genPlan(e1,subjects);
+st.ex=[e1,{id:uid(),s:id('Englisch'),type:'KA',date:wday(addD(t,5)),topics:'Simple past vs. present perfect',note:'',days:3,wk:false,plan:[]}];
+st.ex[1].plan=genPlan(st.ex[1],subjects);
+const G=(n,type,g,w=1)=>({id:uid(),s:id(n),type,g,w,date:t,note:''});
+st.gr=[G('Mathematik','SA',2),G('Mathematik','SA',3),G('Mathematik','EX',2),G('Mathematik','MDL',1),G('Mathematik','KA',3),G('Deutsch','SA',2),G('Deutsch','MDL',2),G('Deutsch','REF',1),G('Englisch','SA',3),G('Englisch','EX',2),G('Englisch','MDL',2),G('Biologie','EX',2),G('Biologie','MDL',1),G('Physik','KA',3),G('Physik','MDL',2)];
+return st;
+}
+function genPlan(e,subs){
+const topics=(e.topics||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const sub=(subs||S.subjects).find(x=>x.id===e.s)?.name||'';
+const days=[];let d=addD(e.date,-1),guard=0;
+while(days.length<Math.max(1,e.days||5)&&guard++<60){const w=pd(d).getDay();if(e.wk||(w!==0&&w!==6))days.unshift(d);d=addD(d,-1)}
+const fut=days.filter(x=>x>=today());
+const use=fut.length?fut:days;
+return use.map((x,i)=>{let text;
+if(i===use.length-1&&use.length>1)text='Alles wiederholen + Probe-Aufgaben';
+else if(topics.length){const n=use.length>1?use.length-1:1;const per=Math.ceil(topics.length/n);text=topics.slice(i*per,i*per+per).join(', ')||'Schwierige Themen wiederholen'}
+else text=sub+' lernen';
+return{d:x,text,done:false}});
+}
+
+S=fresh(true);
+function subName(id){return subj(id)?.name}
+const subCol=id=>subj(id)?.color||'#888';
+
+/* ---------- Notenrechner (§ 28 GSO) ---------- */
+function ratioOf(s){if(s.ratio==='1')return 1;if(s.ratio==='2')return 2;return s.sa>2?2:1}
+function calc(sid){
+const g=S.gr.filter(x=>x.s===sid);
+const big=g.filter(x=>x.type==='SA'),sm=g.filter(x=>x.type!=='SA');
+const avgB=big.length?big.reduce((a,x)=>a+x.g,0)/big.length:null;
+const wsum=sm.reduce((a,x)=>a+(x.w||1),0);
+const avgS=sm.length?sm.reduce((a,x)=>a+x.g*(x.w||1),0)/wsum:null;
+const r=ratioOf(subj(sid));
+let tot=null;
+if(avgB!=null&&avgS!=null)tot=(r*avgB+avgS)/(r+1);else tot=avgB??avgS;
+return{n:g.length,big,sm,avgB,avgS,tot,r};
+}
+const zeugnis=x=>x==null?'–':String(Math.min(6,Math.max(1,x-Math.floor(x)<=.5?Math.floor(x):Math.ceil(x))));
+
+/* ---------- Navigation ---------- */
+const TABS=[['heute','Heute','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'],['aufgaben','Aufgaben','<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'],['plan','Plan','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 4v17"/>'],['termine','Termine','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>'],['noten','Noten','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],['scans','Scans','<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>']];
+let tab=(location.hash||'').slice(1);if(!TABS.some(t=>t[0]===tab))tab='heute';
+$('tabs').innerHTML=TABS.map(([k,l,p])=>`<button data-t="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}</button>`).join('');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+function go(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo({top:0})}
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t)&&t!==tab){tab=t;render()}});
+
+/* ---------- Rendering ---------- */
+function render(){
+document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+tab));
+document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===tab?'page':'false'));
+const d=new Date();
+$('hDate').textContent=d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const h=d.getHours();$('hTitle').textContent=h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend';
+$('demoBar').innerHTML=S.demo?`<div class="demo"><span>Das sind Beispieldaten, damit du siehst, wie alles aussieht.</span><button class="btn s p" id="clrDemo">Leeren & selbst starten</button></div>`:'';
+({heute:rHeute,aufgaben:rHw,plan:rTT,termine:rEx,noten:rGr,scans:rScans})[tab]();
+}
+const chk=(on,attr)=>`<button type="button" class="chk ${on?'on':''}" ${attr} aria-label="erledigt">${on?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg>':''}</button>`;
+const dueCls=s=>{const n=diff(s);return n<0?'late':n<=1?'soon':''};
+function hwRow(h){return `<div class="row ${h.done?'done':''}">${chk(h.done,`data-hwd="${h.id}"`)}<span class="dot" style="background:${subCol(h.s)}"></span><div class="grow"><div class="t">${esc(h.text)}</div><div class="mute">${esc(subName(h.s)||'')} · <span class="${h.done?'':dueCls(h.due)}">bis ${esc(rel(h.due))}</span>${h.scans?.length?` · ${h.scans.length} Scan${h.scans.length>1?'s':''}`:''}</div></div><button class="ico" data-hwe="${h.id}" aria-label="bearbeiten"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>`}
+
+function curPeriod(){const d=new Date(),wd=d.getDay()-1;if(wd<0||wd>4)return null;const m=d.getHours()*60+d.getMinutes();const tm=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
+for(let i=0;i<S.periods.length;i++){const p=S.periods[i];if(m<tm(p.e))return{wd,i,now:m>=tm(p.s)}}return{wd,i:99}}
+function rHeute(){
+const d=new Date(),wd=d.getDay()-1,cp=curPeriod();
+let lessons=[];if(wd>=0&&wd<=4)S.periods.forEach((p,i)=>{const c=S.tt[wd+'-'+i];if(c?.s)lessons.push({i,p,c})});
+$('cNow').innerHTML=`<h3>Heute im Unterricht <small>${wd>=0&&wd<=4?lessons.length+' Stunden':'Wochenende'}</small></h3>`+(lessons.length?lessons.map(({i,p,c})=>{const st=cp&&cp.wd===wd?(i<cp.i?'mute':i===cp.i?(cp.now?'jetzt':'als Nächstes'):''):'';return`<div class="row" style="${i<(cp?.i??0)&&cp?.wd===wd?'opacity:.5':''}"><span class="dot" style="background:${subCol(c.s)}"></span><div class="grow"><b>${esc(subName(c.s))}</b> <span class="mute">${esc(c.r||'')}</span></div><span class="mute">${i+1}. · ${p.s}</span>${st==='jetzt'||st==='als Nächstes'?`<span class="chip" style="background:var(--acc);color:#fff">${st}</span>`:''}</div>`}).join(''):`<p class="empty">${wd>=0&&wd<=4?'Kein Unterricht eingetragen.':'Kein Unterricht – schönes Wochenende!'}</p>`)+`<button class="btn s" data-go="plan" style="margin-top:8px">Stundenplan öffnen</button>`;
+const open=S.hw.filter(h=>!h.done).sort((a,b)=>a.due.localeCompare(b.due));
+$('cHw').innerHTML=`<h3>Offene Hausaufgaben <small>${open.length}</small></h3>`+(open.slice(0,6).map(hwRow).join('')||'<p class="empty">Alles erledigt. Stark!</p>')+`<button class="btn s" data-go="aufgaben" style="margin-top:8px">Alle Aufgaben</button>`;
+const ex=S.ex.filter(e=>e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
+$('cExams').innerHTML=`<h3>Nächste Termine</h3>`+(ex.slice(0,4).map(e=>`<div class="row"><div style="text-align:center;min-width:54px"><div class="big" style="font-size:30px;color:${subCol(e.s)}">${diff(e.date)}</div><div class="mute" style="font-size:12px">${diff(e.date)===1?'Tag':'Tage'}</div></div><div class="grow"><b>${esc(ETYPES[e.type])}</b> · ${esc(subName(e.s))}<div class="mute">${esc(fmtD(e.date))}${e.note?' · '+esc(e.note):''}</div></div></div>`).join('')||'<p class="empty">Keine Termine eingetragen.</p>')+`<button class="btn s" data-go="termine" style="margin-top:8px">Termine & Lernplan</button>`;
+const L=[];S.ex.forEach(e=>(e.plan||[]).forEach((p,i)=>{if(p.d<=today()&&!p.done||p.d===today())L.push({e,p,i})}));L.sort((a,b)=>a.p.d.localeCompare(b.p.d));
+$('cLearn').innerHTML=`<h3>Heute lernen <small>Lernplan</small></h3>`+(L.map(({e,p,i})=>`<div class="row ${p.done?'done':''}">${chk(p.done,`data-lp="${e.id}:${i}"`)}<span class="dot" style="background:${subCol(e.s)}"></span><div class="grow"><div class="t">${esc(p.text)}</div><div class="mute">${esc(subName(e.s))} · ${esc(ETYPES[e.type])} ${esc(rel(e.date))}${p.d<today()?' · <span class="late">nachholen</span>':''}</div></div></div>`).join('')||'<p class="empty">Heute steht nichts im Lernplan.</p>');
+const avs=S.subjects.map(s=>({s,c:calc(s.id)})).filter(x=>x.c.tot!=null);
+const all=avs.length?avs.reduce((a,x)=>a+x.c.tot,0)/avs.length:null;
+$('cAvg').innerHTML=`<h3>Notenschnitt <small>${avs.length} Fächer</small></h3><div style="display:flex;align-items:flex-end;gap:14px;margin-bottom:8px"><div class="big">${fmtN(all)}</div><div class="mute">Gesamtschnitt aller Fächer</div></div>`+avs.sort((a,b)=>a.c.tot-b.c.tot).slice(0,6).map(({s,c})=>`<div class="row"><span class="dot" style="background:${s.color}"></span><span class="grow">${esc(s.name)}</span><b>${fmtN(c.tot)}</b></div>`).join('')+`<button class="btn s" data-go="noten" style="margin-top:8px">Alle Noten</button>`;
+}
+
+let hwF='offen';
+function rHw(){
+$('hwFilter').innerHTML=['offen','erledigt','alle'].map(f=>`<button aria-pressed="${f===hwF}" data-hwf="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')+`<button class="btn p s" id="hwAdd2" style="border-radius:999px">+ Neu</button>`;
+let l=S.hw.filter(h=>hwF==='alle'||(hwF==='offen'?!h.done:h.done)).sort((a,b)=>hwF==='erledigt'?b.due.localeCompare(a.due):a.due.localeCompare(b.due));
+if(!l.length){$('hwList').innerHTML=`<p class="empty">${hwF==='offen'?'Keine offenen Hausaufgaben.':'Noch nichts hier.'}</p>`;return}
+const groups={};l.forEach(h=>{const n=diff(h.due);const k=h.done?'Erledigt':n<0?'Überfällig':n===0?'Heute':n===1?'Morgen':n<7?'Diese Woche':'Später';(groups[k]=groups[k]||[]).push(h)});
+$('hwList').innerHTML=Object.entries(groups).map(([k,v])=>`<h3 style="margin-top:6px" class="${k==='Überfällig'?'late':''}">${k} <small>${v.length}</small></h3>${v.map(hwRow).join('')}`).join('<div style="height:14px"></div>');
+}
+
+function rTT(){
+const cp=curPeriod();const wd=new Date().getDay()-1;
+let h='<thead><tr><th class="time">Stunde</th>'+DAYS.map((d,i)=>`<th class="${i===wd?'today':''}">${d}</th>`).join('')+'</tr></thead><tbody>';
+S.periods.forEach((p,i)=>{h+=`<tr><td class="time"><b>${i+1}.</b>${esc(p.s)}–${esc(p.e)}</td>`;for(let d=0;d<5;d++){const c=S.tt[d+'-'+i];const sb=c?.s&&subj(c.s);h+=`<td><button class="cell ${sb?'f':''} ${cp&&cp.wd===d&&cp.i===i&&cp.now?'now':''}" data-tt="${d}-${i}" style="${sb?'background:'+sb.color:''}" aria-label="${DAYS[d]} ${i+1}. Stunde">${sb?`<b>${esc(sb.name)}</b><span>${esc(c.r||'')}</span>`:''}</button></td>`}h+='</tr>'});
+$('tt').innerHTML=h+'</tbody>';
+}
+
+function rEx(){
+const l=[...S.ex].sort((a,b)=>(a.date<today())-(b.date<today())||a.date.localeCompare(b.date));
+$('exList').innerHTML=l.map(e=>{const past=e.date<today();const p=e.plan||[];const dn=p.filter(x=>x.done).length;return`<div class="card" style="${past?'opacity:.6':''}"><h3><span><span class="dot" style="display:inline-block;background:${subCol(e.s)};margin-right:6px"></span>${esc(ETYPES[e.type])} · ${esc(subName(e.s))}</span><button class="ico" data-exe="${e.id}" aria-label="bearbeiten"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></h3><div style="display:flex;gap:14px;align-items:center"><div class="big" style="color:${subCol(e.s)}">${past?'✓':diff(e.date)}</div><div><b>${esc(fmtD(e.date))}</b><div class="mute">${past?'vorbei':diff(e.date)===0?'heute!':'noch '+diff(e.date)+(diff(e.date)===1?' Tag':' Tage')}${e.note?' · '+esc(e.note):''}</div></div></div>${e.topics?`<p class="mute" style="white-space:pre-line;margin:10px 0 0"><b style="color:var(--ink)">Stoff:</b> ${esc(e.topics.split('\n').filter(Boolean).join(' · '))}</p>`:''}${p.length?`<h3 style="margin-top:14px;font-size:16px">Lernplan <small>${dn}/${p.length} erledigt</small></h3><div class="bar"><i style="width:${p.length?dn/p.length*100:0}%;background:${subCol(e.s)}"></i></div>${p.map((x,i)=>`<div class="row ${x.done?'done':''}">${chk(x.done,`data-lp="${e.id}:${i}"`)}<div class="grow"><div class="t">${esc(x.text)}</div><div class="mute ${!x.done&&x.d<today()?'late':''}">${esc(fmtD(x.d))}</div></div></div>`).join('')}`:''}</div>`}).join('')||'<div class="card"><p class="empty">Noch keine Termine. Trag deine nächste Schulaufgabe ein – ich mache dir dann automatisch einen Lernplan.</p></div>';
+}
+
+function rGr(){
+const avs=S.subjects.map(s=>({s,c:calc(s.id)})).filter(x=>x.c.n);
+const all=avs.length?avs.reduce((a,x)=>a+x.c.tot,0)/avs.length:null;
+const best=[...avs].sort((a,b)=>a.c.tot-b.c.tot)[0],worst=[...avs].sort((a,b)=>b.c.tot-a.c.tot)[0];
+$('gTop').innerHTML=`<div class="card"><div class="mute">Gesamtschnitt</div><div class="big">${fmtN(all)}</div></div><div class="card"><div class="mute">Noten eingetragen</div><div class="big">${S.gr.length}</div></div><div class="card"><div class="mute">Bestes Fach</div><div class="big" style="font-size:26px;margin-top:8px">${best?esc(best.s.name)+' · '+fmtN(best.c.tot):'–'}</div></div><div class="card"><div class="mute">Hier dranbleiben</div><div class="big" style="font-size:26px;margin-top:8px;color:var(--acc)">${worst&&avs.length>1?esc(worst.s.name)+' · '+fmtN(worst.c.tot):'–'}</div></div>`;
+const col=x=>x==null?'var(--line)':x<=2?'var(--ok)':x<=3.5?'var(--warn)':'var(--acc)';
+$('gList').innerHTML=avs.sort((a,b)=>a.s.name.localeCompare(b.s.name)).map(({s,c})=>`<div class="card subj"><div class="head"><span class="dot" style="background:${s.color}"></span><h3 style="margin:0">${esc(s.name)}</h3><div class="avg" style="color:${col(c.tot)}">${fmtN(c.tot)}</div></div><div class="mute">Zeugnis voraussichtlich <b style="color:var(--ink)">${zeugnis(c.tot)}</b>${c.big.length&&c.sm.length?` · Verhältnis ${c.r}:1`:''}</div><div class="parts"><div>Schulaufgaben<b>${fmtN(c.avgB)}</b></div><div>Kleine Nachweise<b>${fmtN(c.avgS)}</b></div></div><div class="gl">${S.gr.filter(g=>g.s===s.id).map(g=>`<button class="g ${g.type==='SA'?'sa':''}" data-gre="${g.id}" title="${esc(TYPES[g.type])}"><b>${g.g}</b><span class="mute">${esc({SA:'SA',KA:'KA',EX:'Ex',MDL:'mdl.',REF:'Ref.',SON:'sonst.'}[g.type])}${g.w&&g.w!==1?' ×'+g.w:''}</span></button>`).join('')}<button class="g" data-gradd="${s.id}">+</button></div></div>`).join('')||'<div class="card"><p class="empty">Noch keine Noten. Tippe auf „+ Note“.</p></div>';
+}
+
+const urls={};
+async function imgURL(id){if(urls[id])return urls[id];const b=await getImg(id);if(!b)return'';return urls[id]=URL.createObjectURL(b)}
+async function rScans(){
+const l=[...S.scans].sort((a,b)=>b.date.localeCompare(a.date));
+$('scanList').innerHTML=l.map(s=>`<button class="scan" data-scan="${s.id}"><img alt="" data-img="${s.id}"><div><b>${esc(s.title||'Dokument')}</b><div class="mute">${esc(subName(s.s)||'')} ${esc(fmtD(s.date))}</div></div></button>`).join('')||'<p class="empty">Noch keine Dokumente. Fotografiere ein Arbeitsblatt – es wird automatisch zugeschnitten und wie ein Scan aufbereitet.</p>';
+for(const im of document.querySelectorAll('#scanList img[data-img]'))im.src=await imgURL(im.dataset.img);
+}
+
+/* ---------- Dialog ---------- */
+const dlg=$('dlg'),F=$('dlgF');
+const subjOpts=sel=>S.subjects.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)}</option>`).join('');
+function open(html,onSubmit,after){F.innerHTML=html;F.onsubmit=e=>{e.preventDefault();if(onSubmit(new FormData(F))!==false){dlg.close();save();render()}};after&&after();dlg.showModal()}
+F.addEventListener('click',e=>{if(e.target.dataset.close!==undefined)dlg.close()});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+function nextLesson(sid){const t=pd(today());for(let k=1;k<=14;k++){const d=new Date(t);d.setDate(d.getDate()+k);const w=d.getDay()-1;if(w<0||w>4)continue;for(let i=0;i<S.periods.length;i++)if(S.tt[w+'-'+i]?.s===sid)return ymd(d)}return null}
+
+function hwForm(h,pre){
+const n=!h;h=h||{id:uid(),s:S.subjects[0].id,text:'',due:addD(today(),1),done:false,scans:[],...(pre||{})};
+let scans=[...(h.scans||[])];
+open(`<h2>${n?'Neue Hausaufgabe':'Hausaufgabe'}</h2>
+<label class="f">Fach<select name="s" id="fS">${subjOpts(h.s)}</select></label>
+<label class="f">Was musst du machen?<textarea name="text" rows="3" required placeholder="z. B. Buch S. 84, Nr. 3">${esc(h.text)}</textarea></label>
+<div class="two"><label class="f">Bis wann?<input type="date" name="due" id="fDue" value="${h.due}" required></label><label class="f">&nbsp;<button type="button" class="btn" id="fNext">Nächste Stunde</button></label></div>
+<div><div class="mute" style="margin-bottom:6px">Arbeitsblatt / Scan</div><div class="thumbs" id="fTh"></div><label class="btn s" style="display:inline-flex;align-items:center;margin-top:6px">Foto hinzufügen<input type="file" id="fScan" accept="image/*" capture="environment" multiple hidden></label></div>
+<div class="acts">${n?'':'<button type="button" class="btn d" id="fDel">Löschen</button>'}<span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Speichern</button></div>`,
+fd=>{Object.assign(h,{s:fd.get('s'),text:fd.get('text').trim(),due:fd.get('due'),scans});if(n)S.hw.push(h)},
+()=>{
+const th=async()=>{$('fTh').innerHTML=scans.map(id=>`<img data-img="${id}" alt="Scan">`).join('');for(const im of $('fTh').querySelectorAll('img'))im.src=await imgURL(im.dataset.img)};th();
+$('fTh').onclick=e=>{const id=e.target.dataset?.img;if(id)viewScan(id)};
+$('fNext').onclick=()=>{const d=nextLesson($('fS').value);if(d)$('fDue').value=d;else $('fNext').textContent='Fach nicht im Plan'};
+$('fScan').onchange=async e=>{for(const f of e.target.files){const id=await addScan(f,subName($('fS').value)+' – Hausaufgabe',$('fS').value);scans.push(id)}th();save()};
+$('fDel')&&($('fDel').onclick=()=>{S.hw=S.hw.filter(x=>x!==h);dlg.close();save();render()});
+});
+}
+
+function exForm(e){
+const n=!e;e=e||{id:uid(),s:S.subjects[0].id,type:'SA',date:addD(today(),14),topics:'',note:'',days:6,wk:false,plan:[]};
+open(`<h2>${n?'Neuer Termin':'Termin bearbeiten'}</h2>
+<div class="two"><label class="f">Fach<select name="s">${subjOpts(e.s)}</select></label><label class="f">Art<select name="type">${Object.entries(ETYPES).map(([k,v])=>`<option value="${k}" ${k===e.type?'selected':''}>${v}</option>`).join('')}</select></label></div>
+<div class="two"><label class="f">Datum<input type="date" name="date" value="${e.date}" required></label><label class="f">Notiz<input name="note" value="${esc(e.note)}" placeholder="z. B. 2. Schulaufgabe"></label></div>
+<label class="f">Stoff / Themen (eins pro Zeile)<textarea name="topics" rows="4" placeholder="Lineare Funktionen&#10;Gleichungssysteme">${esc(e.topics)}</textarea></label>
+<div class="two"><label class="f">Lerntage vorher<input type="number" name="days" min="1" max="30" value="${e.days||6}"></label><label class="f" style="align-content:end"><span style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" name="wk" ${e.wk?'checked':''} style="width:22px;height:22px;min-height:0"> auch am Wochenende</span></label></div>
+<p class="mute" style="margin:0">Der Lernplan wird automatisch erstellt: Themen werden auf die Tage verteilt, am letzten Tag wird alles wiederholt.</p>
+<div class="acts">${n?'':'<button type="button" class="btn d" id="eDel">Löschen</button>'}<span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">${n?'Speichern & Lernplan erstellen':'Speichern'}</button></div>`,
+fd=>{const old=JSON.stringify([e.date,e.topics,e.days,e.wk]);Object.assign(e,{s:fd.get('s'),type:fd.get('type'),date:fd.get('date'),note:fd.get('note').trim(),topics:fd.get('topics').trim(),days:+fd.get('days')||5,wk:!!fd.get('wk')});
+if(n||old!==JSON.stringify([e.date,e.topics,e.days,e.wk])){const prev=e.plan||[];e.plan=genPlan(e);e.plan.forEach(p=>{if(prev.find(q=>q.d===p.d&&q.text===p.text&&q.done))p.done=true})}
+if(n)S.ex.push(e)},
+()=>{$('eDel')&&($('eDel').onclick=()=>{S.ex=S.ex.filter(x=>x!==e);dlg.close();save();render()})});
+}
+
+function grForm(g,sid){
+const n=!g;g=g||{id:uid(),s:sid||S.subjects[0].id,type:'EX',g:0,w:1,date:today(),note:''};
+open(`<h2>${n?'Neue Note':'Note bearbeiten'}</h2>
+<div class="two"><label class="f">Fach<select name="s">${subjOpts(g.s)}</select></label><label class="f">Art<select name="type" id="gT">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===g.type?'selected':''}>${v}</option>`).join('')}</select></label></div>
+<div><div class="mute" style="margin-bottom:6px">Note</div><div class="gpick" id="gP">${[1,2,3,4,5,6].map(x=>`<button type="button" aria-pressed="${x===g.g}" data-v="${x}">${x}</button>`).join('')}</div></div>
+<div class="two"><label class="f">Datum<input type="date" name="date" value="${g.date}"></label><label class="f" id="gWl">Gewicht (in den kleinen Nachweisen)<select name="w">${[[0.5,'halb'],[1,'einfach'],[2,'doppelt'],[3,'dreifach']].map(([v,l])=>`<option value="${v}" ${v==(g.w||1)?'selected':''}>${l}</option>`).join('')}</select></label></div>
+<label class="f">Notiz<input name="note" value="${esc(g.note)}" placeholder="optional"></label>
+<p class="mute" id="gErr" style="margin:0"></p>
+<div class="acts">${n?'':'<button type="button" class="btn d" id="gDel">Löschen</button>'}<span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Speichern</button></div>`,
+fd=>{if(!g.g){$('gErr').textContent='Bitte eine Note wählen.';$('gErr').className='late';return false}Object.assign(g,{s:fd.get('s'),type:fd.get('type'),date:fd.get('date')||today(),w:+fd.get('w')||1,note:fd.get('note').trim()});if(g.type==='SA')g.w=1;if(n)S.gr.push(g)},
+()=>{const sw=()=>$('gWl').style.visibility=$('gT').value==='SA'?'hidden':'visible';sw();$('gT').onchange=sw;
+$('gP').onclick=e=>{const b=e.target.closest('button');if(!b)return;g.g=+b.dataset.v;$('gP').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('gDel')&&($('gDel').onclick=()=>{S.gr=S.gr.filter(x=>x!==g);dlg.close();save();render()})});
+}
+
+function ttForm(k){
+const c=S.tt[k]||{s:'',r:''};const[d,i]=k.split('-').map(Number);
+open(`<h2>${DAYS[d]}, ${i+1}. Stunde</h2><p class="mute" style="margin:0">${esc(S.periods[i].s)}–${esc(S.periods[i].e)} Uhr</p>
+<label class="f">Fach<select name="s"><option value="">— frei —</option>${subjOpts(c.s)}</select></label>
+<label class="f">Raum<input name="r" value="${esc(c.r)}" placeholder="z. B. A104"></label>
+<div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Speichern</button></div>`,
+fd=>{const s=fd.get('s');if(s)S.tt[k]={s,r:fd.get('r').trim()};else delete S.tt[k]});
+}
+
+function timesForm(){
+let P=S.periods.map(p=>({...p}));
+const draw=()=>$('pL').innerHTML=P.map((p,i)=>`<div class="two" style="grid-template-columns:40px 1fr 1fr 40px;align-items:center"><b>${i+1}.</b><input type="time" data-pi="${i}" data-k="s" value="${p.s}" style="border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;background:var(--bg);font-size:16px"><input type="time" data-pi="${i}" data-k="e" value="${p.e}" style="border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;background:var(--bg);font-size:16px"><button type="button" class="ico" data-pdel="${i}" aria-label="entfernen">✕</button></div>`).join('');
+open(`<h2>Unterrichtszeiten</h2><div id="pL" style="display:grid;gap:8px"></div><button type="button" class="btn s" id="pAdd">+ Stunde</button>
+<div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Speichern</button></div>`,
+()=>{S.periods=P},()=>{draw();
+$('pL').oninput=e=>{const t=e.target;if(t.dataset.pi)P[t.dataset.pi][t.dataset.k]=t.value};
+$('pL').onclick=e=>{const b=e.target.closest('[data-pdel]');if(b){P.splice(+b.dataset.pdel,1);draw()}};
+$('pAdd').onclick=()=>{const l=P[P.length-1];P.push({s:l?l.e:'08:00',e:l?l.e:'08:45'});draw()}});
+}
+
+function subjForm(){
+let L=S.subjects.map(s=>({...s}));
+const draw=()=>$('sL').innerHTML=L.map((s,i)=>`<div style="display:grid;grid-template-columns:44px 1fr 96px 88px 36px;gap:6px;align-items:center"><input type="color" data-si="${i}" data-k="color" value="${s.color}" style="width:44px;height:40px;border:0;background:none;padding:0"><input data-si="${i}" data-k="name" value="${esc(s.name)}" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);font-size:16px"><select data-si="${i}" data-k="sa" title="Schulaufgaben pro Jahr" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n==s.sa?'selected':''}>${n} SA</option>`).join('')}</select><select data-si="${i}" data-k="ratio" title="Verhältnis Schulaufgaben : kleine" style="border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)">${[['auto','auto'],['1','1:1'],['2','2:1']].map(([v,l])=>`<option value="${v}" ${v==s.ratio?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="ico" data-sdel="${i}" aria-label="Fach entfernen">✕</button></div>`).join('');
+open(`<h2>Fächer &amp; Gewichtung</h2><p class="mute" style="margin:0">„SA“ = Schulaufgaben pro Schuljahr. Bei „auto“ gilt: bis zwei Schulaufgaben 1:1, mehr als zwei 2:1 (§ 28 GSO). Weicht deine Schule ab, stell es direkt ein.</p><div id="sL" style="display:grid;gap:8px;max-height:46dvh;overflow:auto"></div><button type="button" class="btn s" id="sAdd">+ Fach</button>
+<div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Abbrechen</button><button class="btn p">Speichern</button></div>`,
+()=>{const used=new Set([...S.hw.map(x=>x.s),...S.ex.map(x=>x.s),...S.gr.map(x=>x.s),...Object.values(S.tt).map(x=>x.s)]);const keep=new Set(L.map(s=>s.id));const lost=[...used].filter(x=>!keep.has(x));if(lost.length){L=L.concat(S.subjects.filter(s=>lost.includes(s.id)))}S.subjects=L.filter(s=>s.name.trim()).map(s=>({...s,sa:+s.sa}))},
+()=>{draw();
+$('sL').oninput=e=>{const t=e.target;if(t.dataset.si)L[t.dataset.si][t.dataset.k]=t.value};
+$('sL').onclick=e=>{const b=e.target.closest('[data-sdel]');if(b){L.splice(+b.dataset.sdel,1);draw()}};
+$('sAdd').onclick=()=>{L.push({id:'s'+uid(),name:'Neues Fach',color:PAL[L.length%PAL.length],sa:0,ratio:'auto'});draw();$('sL').scrollTop=1e5}});
+}
+
+/* ---------- Scanner ---------- */
+function loadImg(file){return new Promise((r,j)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>r(im);im.onerror=j;im.src=u})}
+async function toScan(file,docLook=true,max=1800){
+const im=await loadImg(file);const sc=Math.min(1,max/Math.max(im.width,im.height));
+const w=Math.round(im.width*sc),h=Math.round(im.height*sc);
+const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d');cx.drawImage(im,0,0,w,h);
+if(docLook){const d=cx.getImageData(0,0,w,h),a=d.data;const hist=new Uint32Array(256);
+for(let i=0;i<a.length;i+=4){const y=(a[i]*.299+a[i+1]*.587+a[i+2]*.114)|0;a[i]=y;hist[y]++}
+let lo=0,hi=255,c=0,n=w*h;for(;lo<255;lo++){c+=hist[lo];if(c>n*.02)break}c=0;for(;hi>0;hi--){c+=hist[hi];if(c>n*.25)break}
+hi=Math.max(hi,lo+40);for(let i=0;i<a.length;i+=4){let v=(a[i]-lo)*255/(hi-lo);v=v<0?0:v>255?255:v;v=255*Math.pow(v/255,1.6);a[i]=a[i+1]=a[i+2]=v}cx.putImageData(d,0,0)}
+return new Promise(r=>cv.toBlob(r,'image/jpeg',.82));
+}
+async function addScan(file,title,s){const b=await toScan(file);const id='i'+uid();await putImg(id,b);S.scans.push({id,title:title||file.name.replace(/\.[^.]+$/,''),s:s||'',date:today()});save();return id}
+$('scanIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let last;for(const f of fs)last=await addScan(f,'Dokument '+new Date().toLocaleDateString('de-DE'));render();if(fs.length===1&&last)viewScan(last)};
+async function viewScan(id){
+const s=S.scans.find(x=>x.id===id);if(!s)return;const u=await imgURL(id);
+open(`<h2>Dokument</h2><div class="viewer"><img src="${u}" alt="Scan"></div>
+<div class="two"><label class="f">Titel<input name="t" value="${esc(s.title)}"></label><label class="f">Fach<select name="s"><option value="">—</option>${subjOpts(s.s)}</select></label></div>
+<div class="acts"><button type="button" class="btn d" id="vDel">Löschen</button><button type="button" class="btn" id="vHw">Als Hausaufgabe</button><span class="grow"></span><button class="btn p">Fertig</button></div>`,
+fd=>{s.title=fd.get('t').trim()||'Dokument';s.s=fd.get('s')},
+()=>{$('vDel').onclick=()=>{S.scans=S.scans.filter(x=>x!==s);S.hw.forEach(h=>h.scans=(h.scans||[]).filter(x=>x!==id));delImg(id);dlg.close();save();render()};
+$('vHw').onclick=()=>{const sid=F.elements.s.value||S.subjects[0].id,tt=F.elements.t.value.trim()||s.title;dlg.close();hwForm(null,{s:sid,text:tt,scans:[id]})}});
+}
+/* ---------- Stundenplan per Foto (Claude) ---------- */
+let sampleFn=null;
+(async()=>{try{sampleFn=await window.claude?.use?.('sample')}catch(e){}})();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+try{navigator.storage?.persist?.()}catch(e){}
+if($('ttScan'))$('ttScan').onclick=()=>{
+open(`<h2>Stundenplan einscannen</h2><p class="mute" style="margin:0">Fotografiere deinen Stundenplan gerade von oben. Claude liest Fächer, Räume und Uhrzeiten aus und trägt alles ein. Dafür brauchst du kurz Internet – danach läuft alles offline.</p>
+<label class="btn p" style="display:inline-flex;align-items:center;justify-content:center">Foto aufnehmen / wählen<input type="file" id="ttFile" accept="image/*" capture="environment" hidden></label>
+<div id="ttSt" class="mute"></div><div id="ttPrev"></div>
+<div class="acts"><span class="grow"></span><button type="button" class="btn" data-close>Schließen</button><button class="btn p" id="ttOk" hidden>Übernehmen</button></div>`,
+()=>{if(!ttRes)return false;applyTT(ttRes)},()=>{ttRes=null;$('ttFile').onchange=e=>readTT(e.target.files[0])});
+};
+let ttRes=null;
+async function readTT(f){
+const st=$('ttSt');if(!f)return;
+if(!sampleFn){st.innerHTML='<span class="late">Das automatische Auslesen per Foto geht nur in der Version in Claude. Hier tippst du die Stunden einfach in der Tabelle an und trägst sie ein – geht schnell.</span>';return}
+if(!navigator.onLine){st.innerHTML='<span class="late">Du bist offline. Für das Auslesen brauchst du kurz Internet.</span>';return}
+st.textContent='Lese den Stundenplan … (das dauert ein paar Sekunden)';
+try{
+const blob=await toScan(f,false,2000);
+const known=S.subjects.map(s=>s.name).join(', ');
+const res=await sampleFn.json(`Du bekommst ein Foto eines Stundenplans eines bayerischen Gymnasiums. Lies ihn vollständig und exakt aus.
+Antworte NUR mit JSON in diesem Format:
+{"periods":[{"n":1,"start":"08:00","end":"08:45"}],"lessons":[{"day":0,"period":1,"subject":"Mathematik","room":"A104"}]}
+Regeln:
+- day: 0=Montag, 1=Dienstag, 2=Mittwoch, 3=Donnerstag, 4=Freitag.
+- period: Nummer der Unterrichtsstunde (1 = erste Stunde). Doppelstunden als zwei Einträge.
+- periods: alle Stunden mit Uhrzeiten (HH:MM). Wenn keine Uhrzeiten auf dem Bild stehen, lass periods leer.
+- subject: ausgeschriebener Fachname. Kürzel auflösen (M=Mathematik, D=Deutsch, E=Englisch, L=Latein, F=Französisch, Sp=Sport, Ph=Physik, C=Chemie, B=Biologie, G=Geschichte, Geo/Ek=Geographie, WR=Wirtschaft und Recht, Inf=Informatik, K/Ku=Kunst, Mu=Musik, K/Ev/Rk=Religion, Eth=Ethik, PuG=Politik und Gesellschaft, NuT=Natur und Technik). Nutze wenn möglich diese Namen: ${known}.
+- room: Raum, falls angegeben, sonst "".
+- Freistunden und Mittagspause weglassen.`,{images:[blob],modelTier:'complex'});
+if(!res||!Array.isArray(res.lessons)||!res.lessons.length)throw{message:'Ich konnte auf dem Foto keinen Stundenplan erkennen.'};
+ttRes=res;
+const maxP=Math.max(...res.lessons.map(l=>+l.period||0),res.periods?.length||0);
+const grid={};res.lessons.forEach(l=>grid[l.day+'-'+l.period]=l);
+let t='<div class="prev"><table><tr><th></th>'+DAYS.map(d=>`<th>${d}</th>`).join('')+'</tr>';
+for(let p=1;p<=maxP;p++){const pp=res.periods?.find(x=>+x.n===p);t+=`<tr><th>${p}.${pp?`<br><span class="mute">${esc(pp.start)}</span>`:''}</th>`+[0,1,2,3,4].map(d=>`<td>${esc(grid[d+'-'+p]?.subject||'')}</td>`).join('')+'</tr>'}
+$('ttPrev').innerHTML=t+'</table></div>';
+st.textContent=`Erkannt: ${res.lessons.length} Stunden${res.periods?.length?' mit Uhrzeiten':''}. Prüf kurz und tippe auf „Übernehmen“. Einzelne Stunden kannst du danach antippen und korrigieren.`;
+$('ttOk').hidden=false;
+}catch(e){st.innerHTML=`<span class="late">${esc(e?.code==='not_granted'?'Zugriff auf Claude wurde nicht erlaubt.':e?.code==='rate_limited'?'Gerade zu viele Anfragen – versuch es gleich nochmal.':(e?.message||'Das hat nicht geklappt.'))}</span>`}
+}
+function applyTT(r){
+const norm=s=>String(s||'').trim();
+if(Array.isArray(r.periods)&&r.periods.length){const ps=[...r.periods].sort((a,b)=>a.n-b.n);const n=Math.max(...ps.map(p=>+p.n));const P=[];for(let i=1;i<=n;i++){const p=ps.find(x=>+x.n===i);P.push(p&&/^\d{1,2}:\d{2}$/.test(p.start)?{s:p.start.padStart(5,'0'),e:(p.end||p.start).padStart(5,'0')}:(S.periods[i-1]||{s:'',e:''}))}S.periods=P}
+const need=Math.max(...r.lessons.map(l=>+l.period||0));while(S.periods.length<need){const l=S.periods[S.periods.length-1];S.periods.push({s:l?.e||'',e:l?.e||''})}
+S.tt={};
+r.lessons.forEach(l=>{const name=norm(l.subject);if(!name)return;const d=+l.day,p=+l.period-1;if(!(d>=0&&d<=4&&p>=0))return;
+let s=S.subjects.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!s){s={id:'s'+uid(),name,color:PAL[S.subjects.length%PAL.length],sa:0,ratio:'auto'};S.subjects.push(s)}
+S.tt[d+'-'+p]={s:s.id,r:norm(l.room)}});
+S.demo=false;
+}
+
+/* ---------- Klicks ---------- */
+document.addEventListener('click',e=>{
+const t=e.target.closest('button,[data-go]');if(!t||t.closest('dialog'))return;
+const ds=t.dataset;
+if(ds.go)return go(ds.go);
+if(ds.hwd){const h=S.hw.find(x=>x.id===ds.hwd);h.done=!h.done;save();render();return}
+if(ds.hwe)return hwForm(S.hw.find(x=>x.id===ds.hwe));
+if(ds.hwf){hwF=ds.hwf;rHw();return}
+if(ds.lp){const[id,i]=ds.lp.split(':');const p=S.ex.find(x=>x.id===id).plan[+i];p.done=!p.done;save();render();return}
+if(ds.exe)return exForm(S.ex.find(x=>x.id===ds.exe));
+if(ds.gre)return grForm(S.gr.find(x=>x.id===ds.gre));
+if(ds.gradd)return grForm(null,ds.gradd);
+if(ds.tt)return ttForm(ds.tt);
+if(ds.scan)return viewScan(ds.scan);
+if(t.id==='hwAdd2')return hwForm();
+if(t.id==='clrDemo'){S=fresh(false);save();render();return}
+});
+$('qHw').onclick=()=>hwForm();$('qEx').onclick=()=>exForm();$('qGr').onclick=()=>grForm();
+$('exAdd').onclick=()=>exForm();$('grAdd').onclick=()=>grForm();$('grSubj').onclick=subjForm;$('ttSubj').onclick=subjForm;$('ttTimes').onclick=timesForm;
+
+/* ---------- Sicherung ---------- */
+const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+$('bkOut').onclick=async()=>{
+const imgs={};for(const s of S.scans){const b=await getImg(s.id);if(b)imgs[s.id]=await b2d(b)}
+const data=JSON.stringify({app:'schulplaner',state:S,imgs});const name='schulplaner-sicherung-'+today()+'.json';
+try{const dl=await window.claude?.use?.('downloads');if(dl){await dl.save({filename:name,data:new Blob([data],{type:'application/json'})});$('bkMsg').textContent='Sicherung gespeichert.';return}}catch(e){if(e?.code){$('bkMsg').textContent='Speichern abgebrochen.';return}}
+try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();$('bkMsg').textContent='Sicherung heruntergeladen.'}catch(e){$('bkMsg').textContent='Download hier nicht möglich.'}
+};
+$('bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='schulplaner'||!j.state)throw 0;
+for(const[id,u]of Object.entries(j.imgs||{})){const b=await (await fetch(u)).blob();await putImg(id,b)}S=j.state;save();render();$('bkMsg').textContent='Sicherung geladen.'}catch(x){$('bkMsg').textContent='Das ist keine gültige Sicherungsdatei.'}};
+let wipeArm=0;$('wipe').onclick=()=>{if(Date.now()-wipeArm>4000){wipeArm=Date.now();$('wipe').textContent='Wirklich? Nochmal tippen';return}S.scans.forEach(s=>delImg(s.id));S=fresh(false);save();render();$('wipe').textContent='Alles löschen'};
+
+/* ---------- Start ---------- */
+render();
+(async()=>{idb=await openDB();let st=await tx('kv','readonly',s=>s.get('state'));
+if(!st){try{st=JSON.parse(localStorage.getItem('schulplaner'))}catch(e){}}
+if(st&&st.v){S=st;S.scans=S.scans||[];render()}else save()})();
+setInterval(()=>{if(tab==='heute'||tab==='plan')render()},60000);
+}
+</script>
+</body>
+</html>
